@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 /**
  * A tiny localStorage-backed store. Every page keeps its own slice:
  *
- *   const health = createStore("planner_health_v1", SEED);
+ *   const health = createStore("planner_health_v2", SEED);
  *   const s = health.use();            // null during server render
  *   health.update((s) => ({ ...s, ... }));
  */
@@ -62,7 +62,7 @@ export function createStore<T>(key: string, seed: T) {
   return { use, update, get, reset, subscribe, key };
 }
 
-/** Every store registers here so "Reset demo" can clear them all. */
+/** Every store registers here so all planner data can be cleared together. */
 export const RESETTERS: (() => void)[] = [];
 export function registerStore<T>(key: string, seed: T) {
   const s = createStore(key, seed);

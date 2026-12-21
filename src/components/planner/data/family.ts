@@ -5,10 +5,9 @@ import type { Tone } from "../store";
 
 /**
  * Family & home: people, whose-turn rota, birthdays, chore wheel, keep in
- * touch, plants and the shared lists. Edit SEED to change the demo family.
+ * touch, plants and the shared lists.
  *
- * Photos: drop square images in public/family/ and set `photo` below, e.g.
- * photo: "https://smartduke.studio/demo/day-planner/family/Legion.webp". Without a photo each person gets a drawn avatar.
+ * Photos: drop square images in public/family/ and set a person's `photo` field.
  */
 
 export interface Person {
@@ -73,54 +72,11 @@ export interface FamilyState {
 }
 
 export const SEED: FamilyState = {
-  people: [
-    { id: "Legion", name: "Legion", role: "Mum", tone: "coral", look: { skin: "#e8b48f", hair: "#2b1d16", hairStyle: "bun", shirt: "#e5486a" } },
-    { id: "arjun", name: "Arjun", role: "Dad", tone: "blue", look: { skin: "#c68b62", hair: "#1c1a24", hairStyle: "short", shirt: "#3451e8" } },
-    { id: "kiki", name: "Kiki", role: "8 years", tone: "sun", look: { skin: "#d9a07a", hair: "#3a2418", hairStyle: "curly", shirt: "#ffc53d" } },
-    { id: "rosa", name: "Rosa", role: "Grandma", tone: "violet", look: { skin: "#efc6a8", hair: "#d9dbe4", hairStyle: "grey", shirt: "#7c5cff" } },
-  ],
-  rota: [
-    { id: "r1", job: "School run", icon: "car", order: ["arjun", "Legion", "rosa"], turn: 0 },
-    { id: "r2", job: "Dinner", icon: "pan", order: ["Legion", "arjun", "rosa"], turn: 1 },
-    { id: "r3", job: "Dishes", icon: "dish", order: ["kiki", "arjun", "Legion"], turn: 0 },
-    { id: "r4", job: "Bins out", icon: "bin", order: ["arjun", "kiki"], turn: 1 },
-  ],
-  birthdays: [
-    { id: "b1", name: "Ana", date: "12-29", age: 34, tone: "pink" },
-    { id: "b2", name: "Kiki", date: "01-14", age: 9, tone: "sun" },
-    { id: "b3", name: "Rosa", date: "03-02", age: 71, tone: "violet" },
-  ],
-  wheel: ["Vacuum", "Laundry", "Bathroom", "Windows", "Fridge clean", "Sheets", "Dusting", "Car wash"],
-  friends: [
-    { id: "f1", name: "Mum", last: 9, every: 4, tone: "coral" },
-    { id: "f2", name: "Leo", last: 21, every: 14, tone: "blue" },
-    { id: "f3", name: "Priya", last: 3, every: 7, tone: "green" },
-    { id: "f4", name: "Sam", last: 34, every: 30, tone: "violet" },
-    { id: "f5", name: "Uncle Ravi", last: 15, every: 21, tone: "sun" },
-  ],
-  plants: [
-    { id: "p1", name: "Monty", kind: "monstera", every: 4, since: 5 },
-    { id: "p2", name: "Spike", kind: "cactus", every: 14, since: 6 },
-    { id: "p3", name: "Fernanda", kind: "fern", every: 2, since: 3 },
-    { id: "p4", name: "Sly", kind: "snake", every: 10, since: 2 },
-  ],
-  chores: [
-    { id: "c1", text: "Fix the wobbly chair", who: "arjun", done: false },
-    { id: "c2", text: "Tidy the toy corner", who: "kiki", done: true },
-    { id: "c3", text: "Book the boiler service", who: "Legion", done: false },
-    { id: "c4", text: "Fold the laundry", who: "rosa", done: false },
-  ],
-  groceries: [
-    { id: "g1", text: "Oat milk ×2", who: "Legion", done: false },
-    { id: "g2", text: "Basmati rice", who: "arjun", done: false },
-    { id: "g3", text: "Strawberries", who: "kiki", done: true },
-    { id: "g4", text: "Coriander + limes", who: "rosa", done: false },
-    { id: "g5", text: "Dishwasher tablets", who: "arjun", done: false },
-  ],
-  week: { Legion: 7, arjun: 5, kiki: 4, rosa: 6 },
+  people: [], rota: [], birthdays: [], wheel: [], friends: [], plants: [],
+  chores: [], groceries: [], week: {},
 };
 
-export const familyStore = registerStore<FamilyState>("planner_family_v1", SEED);
+export const familyStore = registerStore<FamilyState>("planner_family_v2", SEED);
 
 /** Days until a MM-DD date, counting from today (0 = today). */
 export function daysUntil(mmdd: string, from = new Date()) {

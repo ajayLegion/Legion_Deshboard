@@ -7,13 +7,6 @@ import { TONE, fmt, uid, update, type DayState } from "./store";
 import { burst } from "./motion";
 import { healthStore, healthSummary } from "./data/health";
 
-const TOMORROW: { at: string; title: string; tone: keyof typeof TONE }[] = [
-  { at: "07:00", title: "Run 5k by the river", tone: "green" },
-  { at: "09:30", title: "Team stand-up", tone: "blue" },
-  { at: "12:30", title: "Pick up Ana's gift", tone: "pink" },
-  { at: "18:00", title: "Kiki's swim class", tone: "sky" },
-];
-
 /** Four small rings: how today is going, from every page's data. */
 function SoFar({ s }: { s: DayState }) {
   const hs = healthStore.use();
@@ -152,23 +145,6 @@ export default function NotesPanel({ s, minutes, onCollapse }: { s: DayState; mi
 
         <SoFar s={s} />
 
-        <p className="dl-eyebrow mt-7 mb-2">Tomorrow</p>
-        <div className="space-y-1.5">
-          {TOMORROW.map((t, i) => (
-            <motion.div
-              key={t.title}
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 + i * 0.06 }}
-              whileHover={{ x: -3 }}
-              className="flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-[var(--dl-surface-2)]"
-            >
-              <span className="w-10 shrink-0 text-[11.5px] font-semibold text-[var(--dl-ink-3)] tabular-nums">{t.at}</span>
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: TONE[t.tone].bg }} />
-              <span className="min-w-0 flex-1 truncate text-[13px]">{t.title}</span>
-            </motion.div>
-          ))}
-        </div>
       </div>
 
       <form onSubmit={add} className="p-3">

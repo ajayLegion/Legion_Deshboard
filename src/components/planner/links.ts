@@ -82,7 +82,7 @@ function syncGroceries() {
     ...s,
     groceries: [
       ...s.groceries.filter((g) => !drop.includes(g)),
-      ...add.map((text) => ({ id: uid(), text, who: s.people[0]?.id ?? "Legion", done: h.bought.includes(text), from: "meals" as const })),
+      ...add.map((text) => ({ id: uid(), text, who: s.people[0]?.id ?? "", done: h.bought.includes(text), from: "meals" as const })),
     ],
   }));
 }

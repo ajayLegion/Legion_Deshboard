@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, CalendarDays, Cloud, CloudRain, CloudSnow, HeartPulse, House, Moon, MoonStar, Mountain, NotebookPen, PenLine, Plus, RotateCcw, Search, Sun, Sunrise, Sunset, SunMoon, Sparkles, Users, Wallet, X, Check, Droplets, Footprints, Target, BookMarked, Receipt, CalendarClock, Plane, Flower2 } from "lucide-react";
-import LiveFeed from "./LiveFeed";
 import DayDial from "./DayDial";
 import CommandBar, { type Command } from "./CommandBar";
 import LifeRow, { sip } from "./LifeRow";
@@ -449,7 +448,7 @@ export default function Planner() {
           <button onClick={toggleTheme} title={dark ? "Light mode" : "Dark mode"} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} className="flex h-11 w-11 items-center justify-center rounded-2xl text-[var(--dl-ink-3)] hover:bg-[var(--dl-surface-2)]">
             {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
           </button>
-          <button onClick={() => { resetDay(); RESETTERS.forEach((r) => r()); }} title="Reset demo day" aria-label="Reset demo day" className="flex h-11 w-11 items-center justify-center rounded-2xl text-[var(--dl-ink-3)] hover:bg-[var(--dl-surface-2)]">
+          <button onClick={() => { resetDay(); RESETTERS.forEach((r) => r()); }} title="Clear all planner data" aria-label="Clear all planner data" className="flex h-11 w-11 items-center justify-center rounded-2xl text-[var(--dl-ink-3)] hover:bg-[var(--dl-surface-2)]">
             <RotateCcw className="h-[18px] w-[18px]" />
           </button>
           <div className="relative mt-1" title={`${ready}% of today's list ticked`}>
@@ -471,7 +470,6 @@ export default function Planner() {
       </main>
 
 
-      <LiveFeed />
 
       {/* Notes: a column on wide screens (can be hidden), a drawer below that */}
       <AnimatePresence initial={false}>

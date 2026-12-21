@@ -56,38 +56,10 @@ export interface MoneyState {
 }
 
 export const SEED: MoneyState = {
-  dailyBudget: 60,
-  monthBudget: 2400,
-  jars: [
-    { id: "j1", name: "Bali trip", goal: 3200, saved: 2150, monthly: 350, tone: "sky", emoji: "🌴" },
-    { id: "j2", name: "New laptop", goal: 1800, saved: 640, monthly: 200, tone: "violet", emoji: "💻" },
-    { id: "j3", name: "Rainy-day fund", goal: 6000, saved: 4890, monthly: 400, tone: "green", emoji: "☂️" },
-  ],
-  spends: [
-    { id: "s1", label: "Flat white", amount: 4.5, cat: "food", at: "08:05" },
-    { id: "s2", label: "Metro card top-up", amount: 10, cat: "transport", at: "08:30" },
-    { id: "s3", label: "Pharmacy", amount: 3.5, cat: "health", at: "09:50" },
-  ],
-  bills: [
-    { id: "b1", name: "Rent", amount: 1250, day: 1, tone: "ink", kind: "bill", paidMonth: null },
-    { id: "b2", name: "Phone", amount: 28, day: 21, tone: "sky", kind: "bill", paidMonth: null },
-    { id: "b3", name: "Spotify", amount: 11, day: 24, tone: "green", kind: "sub", paidMonth: null },
-    { id: "b4", name: "Electricity", amount: 64, day: 27, tone: "sun", kind: "bill", paidMonth: null },
-    { id: "b5", name: "Gym", amount: 39, day: 3, tone: "coral", kind: "sub", paidMonth: null },
-    { id: "b6", name: "Cloud storage", amount: 3, day: 9, tone: "violet", kind: "sub", paidMonth: null },
-    { id: "b7", name: "Internet", amount: 45, day: 14, tone: "blue", kind: "bill", paidMonth: null },
-  ],
-  months: [
-    { m: "Jul", spent: 2210 },
-    { m: "Aug", spent: 2580 },
-    { m: "Sep", spent: 2140 },
-    { m: "Oct", spent: 2320 },
-    { m: "Nov", spent: 2050 },
-    { m: "Dec", spent: 1690 },
-  ],
+  dailyBudget: 0, monthBudget: 0, jars: [], spends: [], bills: [], months: [],
 };
 
-export const moneyStore = registerStore<MoneyState>("planner_money_v1", SEED);
+export const moneyStore = registerStore<MoneyState>("planner_money_v2", SEED);
 
 export const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
@@ -129,8 +101,8 @@ export function moneySummary(s: MoneyState, now = new Date()) {
   };
 }
 
-/** This month's spending by category: a demo base plus today's receipts. */
-export const MONTH_BASE: Record<Cat, number> = { food: 420, transport: 130, fun: 210, home: 640, health: 85, shopping: 180 };
+/** This month's spending by category, based on logged receipts. */
+export const MONTH_BASE: Record<Cat, number> = { food: 0, transport: 0, fun: 0, home: 0, health: 0, shopping: 0 };
 export function monthByCat(s: MoneyState) {
   const out = { ...MONTH_BASE };
   s.spends.forEach((x) => (out[x.cat] += x.amount));

@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, CalendarDays, Cloud, CloudRain, CloudSnow, HeartPulse, House, Moon, MoonStar, Mountain, NotebookPen, PenLine, Plus, RotateCcw, Search, Sun, Sunrise, Sunset, SunMoon, Sparkles, Users, Wallet, X, Check, Droplets, Footprints, Target, BookMarked, Receipt, CalendarClock, Plane, Flower2 } from "lucide-react";
+import CalendarPage from "./CalendarPage";
+import MoneyPage from "./MoneyPage";
 import DayDial from "./DayDial";
 import CommandBar, { type Command } from "./CommandBar";
 import LifeRow, { sip } from "./LifeRow";
 import { healthStore, healthSummary } from "./data/health";
 import { libraryStore, readPages } from "./data/library";
-import { CURRENCY, moneyStore, spentToday } from "./data/money";
+import { CURRENCY, moneyStore, recordSpend, spentToday } from "./data/money";
 import { journalStore, journalSummary } from "./data/journal";
 import CloseDay, { type DayStat } from "./CloseDay";
 import { CountUp, RiseText, Ticker, burst, trail } from "./motion";
@@ -150,7 +152,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
                 <RiseText text={`${hello},`} delay={0.1} />
                 <br />
                 <span className="italic opacity-95">
-                  <RiseText text={`${s.name}.`} delay={0.3} />
+                  Legion
                 </span>
               </h1>
               <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="mt-3 max-w-[420px] text-[14.5px] leading-snug text-white/85">
@@ -262,6 +264,9 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
 }
 
 function SectionPage({ view, s, now }: { view: View; s: DayState; now: Date }) {
+  if (view === "calendar") return <CalendarPage now={now} />;
+  if (view === "money") return <MoneyPage now={now} />;
+
   const plans = plansStore.get();
   const family = familyStore.get();
   const health = healthStore.get();
@@ -378,7 +383,7 @@ export default function Planner() {
         if (!amount) return "Add an amount, like “spent 12 coffee”";
         const label = t.replace(/^(spent|spend|paid)\s*/i, "").replace(/[$₹€£]?\d+(\.\d+)?/, "").trim() || "Spend";
         const d = new Date();
-        moneyStore.update((m) => ({ ...m, spends: [...m.spends, { id: Math.random().toString(36).slice(2, 9), label: label[0].toUpperCase() + label.slice(1), amount, cat: "food", at: fmt(d.getHours() * 60 + d.getMinutes()) }] }));
+        recordSpend({ id: Math.random().toString(36).slice(2, 9), label: label[0].toUpperCase() + label.slice(1), amount, cat: "food", at: fmt(d.getHours() * 60 + d.getMinutes()), date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` });
         return `${CURRENCY}${amount} logged`;
       },
     },

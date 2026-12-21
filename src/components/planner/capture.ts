@@ -13,7 +13,7 @@
  */
 import { fmt, update as updateDay, uid, type Tone } from "./store";
 import { calendarStore, iso, type Kind } from "./data/calendar";
-import { CURRENCY, moneyStore, type Cat } from "./data/money";
+import { CURRENCY, recordSpend, type Cat } from "./data/money";
 import { readPages } from "./data/library";
 import { healthStore } from "./data/health";
 import { plansStore } from "./data/plans";
@@ -169,7 +169,7 @@ export function route(raw: string, force: CaptureType = "auto", now = new Date()
       commit: () => {
         if (!amount) return "Add an amount, like “Coffee $4.50”";
         const at = fmt(now.getHours() * 60 + now.getMinutes());
-        moneyStore.update((s) => ({ ...s, spends: [...s.spends, { id: uid(), label, amount, cat, at }] }));
+        recordSpend({ id: uid(), label, amount, cat, at, date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}` });
         return `${CURRENCY}${amount} logged in Money`;
       },
     };

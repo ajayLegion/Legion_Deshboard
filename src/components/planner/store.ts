@@ -67,7 +67,7 @@ export interface DayState {
 
 export const SEED: DayState = {
   v: 1,
-  name: "",
+  name: "Legion",
   blocks: [],
   tasks: [],
   habits: [],

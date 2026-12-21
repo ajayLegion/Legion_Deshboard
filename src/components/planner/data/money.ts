@@ -34,6 +34,7 @@ export interface Spend {
   amount: number;
   cat: Cat;
   at: string; // HH:MM
+  date?: string; // YYYY-MM-DD
 }
 
 export interface Bill {
@@ -80,8 +81,22 @@ export function daysUntil(day: number, now = new Date()) {
 /** A bill is paid when its next due date's month is marked paid. */
 export const isPaid = (b: Bill, now = new Date()) => b.paidMonth === monthKey(nextDue(b.day, now));
 
-export function spentToday(s: MoneyState) {
-  return s.spends.reduce((n, x) => n + x.amount, 0);
+export const moneyDateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export function recordSpend(spend: Spend) {
+  const date = spend.date ?? moneyDateKey();
+  const month = new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { month: "short" });
+  moneyStore.update((s) => {
+    const existing = s.months.find((x) => x.m === month);
+    const months = existing
+      ? s.months.map((x) => x.m === month ? { ...x, spent: x.spent + spend.amount } : x)
+      : [...s.months, { m: month, spent: spend.amount }].slice(-6);
+    return { ...s, spends: [...s.spends, { ...spend, date }], months };
+  });
+}
+
+export function spentToday(s: MoneyState, date = moneyDateKey()) {
+  return s.spends.filter((x) => !x.date || x.date === date).reduce((n, x) => n + x.amount, 0);
 }
 
 /** Small summary for the Today page. */
@@ -103,8 +118,8 @@ export function moneySummary(s: MoneyState, now = new Date()) {
 
 /** This month's spending by category, based on logged receipts. */
 export const MONTH_BASE: Record<Cat, number> = { food: 0, transport: 0, fun: 0, home: 0, health: 0, shopping: 0 };
-export function monthByCat(s: MoneyState) {
+export function monthByCat(s: MoneyState, month = monthKey()) {
   const out = { ...MONTH_BASE };
-  s.spends.forEach((x) => (out[x.cat] += x.amount));
+  s.spends.filter((x) => !x.date || x.date.slice(0, 7) === month).forEach((x) => (out[x.cat] += x.amount));
   return out;
 }

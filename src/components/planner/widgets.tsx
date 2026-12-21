@@ -18,6 +18,7 @@ import {
   Moon,
   Pause,
   PenLine,
+  Plus,
   Play,
   RotateCcw,
   Smile,
@@ -148,6 +149,12 @@ export function DayTimeline({ s, minutes }: { s: DayState; minutes: number }) {
   }, []);
 
   const snap = (m: number) => Math.round(m / 15) * 15;
+  const addBlock = () => {
+    const start = Math.max(T0, Math.min(T1 - 60, snap(minutes)));
+    const block: Block = { id: uid(), title: "New block", start, end: start + 60, tone: "blue" };
+    update((st) => ({ ...st, blocks: [...st.blocks, block].sort((a, b) => a.start - b.start) }));
+    setOpenId(block.id);
+  };
 
   return (
     <Panel>
@@ -166,9 +173,14 @@ export function DayTimeline({ s, minutes }: { s: DayState; minutes: number }) {
           </>
         }
         right={
-          <span className="dl-chip dl-chip-grey hidden sm:inline-flex">
-            <GripHorizontal className="h-3 w-3" /> Drag to move · tap to open
-          </span>
+          <div className="flex items-center gap-2">
+            <button onClick={addBlock} className="dl-btn dl-btn-primary h-9 px-3" aria-label="Add a day block">
+              <Plus className="h-4 w-4" /> <span className="hidden sm:inline">Add block</span>
+            </button>
+            <span className="dl-chip dl-chip-grey hidden lg:inline-flex">
+              <GripHorizontal className="h-3 w-3" /> Drag to move · tap to open
+            </span>
+          </div>
         }
       />
 

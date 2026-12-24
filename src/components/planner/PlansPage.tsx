@@ -1,16 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  BarChart3,
-  CalendarCheck,
   Check,
   ChevronRight,
+  ClipboardCheck,
+  Maximize2,
   Mountain,
   Plane,
   Plus,
   RotateCw,
-  Sparkles,
   Target,
   X,
 } from "lucide-react";
@@ -19,6 +18,9 @@ import { daysUntil, plansStore, type Goal, type Trip } from "./data/plans";
 import { weeklyReview } from "./WeeklyReview";
 
 type Tab = "goals" | "trips" | "week" | "review";
+
+const ROAD_PATH =
+  "M70 420 C 180 410, 230 380, 300 360 S 420 350, 450 300 S 520 250, 560 230 S 640 190, 650 150 S 700 100, 735 78";
 
 const progress = (goal: Goal) =>
   goal.milestones.filter((item) => item.done).length / Math.max(1, goal.milestones.length);
@@ -43,12 +45,13 @@ export default function PlansPage() {
   const [addingGoal, setAddingGoal] = useState(false);
   const [newGoalName, setNewGoalName] = useState("");
   const [newGoalWhy, setNewGoalWhy] = useState("");
-  const [newMilestone, setNewMilestone] = useState("");
+  const [addingStep, setAddingStep] = useState(false);
+  const [newStep, setNewStep] = useState("");
 
-  const currentYear = new Date().getFullYear();
+  const targetYear = new Date().getFullYear() + 1;
   const selected = state.goals.find((goal) => goal.id === selectedId) ?? state.goals[0];
 
-  // Fix: filter out past trips before picking the next upcoming one
+  // Filter out past trips before picking the soonest upcoming trip
   const nextTrip = [...state.trips]
     .filter((trip) => daysUntil(trip.date) >= 0)
     .sort((a, b) => daysUntil(a.date) - daysUntil(b.date))[0];
@@ -58,8 +61,6 @@ export default function PlansPage() {
     (sum, goal) => sum + goal.milestones.filter((item) => item.done).length,
     0,
   );
-  const totalCount = state.goals.reduce((sum, goal) => sum + goal.milestones.length, 0);
-  const overallPct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
 
   const toggleMilestone = (goalId: string, milestoneId: string) =>
     plansStore.update((current) => ({
@@ -76,30 +77,17 @@ export default function PlansPage() {
       ),
     }));
 
-  const addMilestone = (e: FormEvent) => {
-    e.preventDefault();
-    const title = newMilestone.trim();
-    if (!title || !selected) return;
-    plansStore.update((current) => ({
-      ...current,
-      goals: current.goals.map((goal) =>
-        goal.id === selected.id
-          ? { ...goal, milestones: [...goal.milestones, { id: uid(), title, done: false }] }
-          : goal,
-      ),
-    }));
-    setNewMilestone("");
-  };
-
-  const handleCreateGoal = (e: FormEvent) => {
+  const createGoal = (e: FormEvent) => {
     e.preventDefault();
     const name = newGoalName.trim();
     if (!name) return;
+    const tones = Object.keys(TONE) as Goal["tone"][];
+    const tone = tones[state.goals.length % tones.length] ?? "violet";
     const goal: Goal = {
       id: uid(),
       name,
       short: name.split(/\s+/).slice(0, 2).join(" "),
-      tone: "violet",
+      tone,
       why: newGoalWhy.trim(),
       milestones: [{ id: uid(), title: "First step", done: false }],
     };
@@ -109,6 +97,22 @@ export default function PlansPage() {
     setNewGoalWhy("");
     setAddingGoal(false);
     setTab("goals");
+  };
+
+  const addMilestone = (e: FormEvent) => {
+    e.preventDefault();
+    const title = newStep.trim();
+    if (!title || !selected) return;
+    plansStore.update((current) => ({
+      ...current,
+      goals: current.goals.map((goal) =>
+        goal.id === selected.id
+          ? { ...goal, milestones: [...goal.milestones, { id: uid(), title, done: false }] }
+          : goal,
+      ),
+    }));
+    setNewStep("");
+    setAddingStep(false);
   };
 
   const togglePackingItem = (tripId: string, itemIndex: number) =>
@@ -127,379 +131,467 @@ export default function PlansPage() {
     }));
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Hero Header */}
-      <header className="relative overflow-hidden rounded-[28px] border border-slate-200/80 bg-gradient-to-br from-white via-slate-50/70 to-violet-50/60 p-6 shadow-sm sm:p-8">
-        <div
-          className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-violet-200/35 blur-3xl"
-          aria-hidden
-        />
-        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div>
-            <p className="dl-eyebrow inline-flex items-center gap-1.5 rounded-full bg-violet-100/80 px-3 py-1 text-[10px] font-bold tracking-widest text-[var(--dl-tone-violet)]">
-              <Sparkles className="h-3 w-3" /> PLANS · {currentYear}
-            </p>
-            <h1 className="dl-display mt-3 text-4xl tracking-tight text-slate-950 sm:text-5xl">
-              Your year, step by step
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--dl-ink-2)]">
-              Goals as flags up the mountain, trips on postcards, and a weekly look back.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <button
-                onClick={() => weeklyReview.open()}
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--dl-primary)] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:brightness-110 active:scale-[0.98]"
-              >
-                <CalendarCheck className="h-3.5 w-3.5" /> Weekly review
-              </button>
-              {nextTrip && (
-                <button
-                  onClick={() => setTab("trips")}
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-4 py-2.5 text-xs font-semibold text-slate-800 shadow-xs backdrop-blur transition hover:border-sky-300 hover:bg-sky-50/60"
-                >
-                  <Plane className="h-3.5 w-3.5 text-sky-600" />
-                  <span>{nextTrip.name}</span>
-                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-700">
-                    {tripDays(nextTrip) === 0 ? "Today" : `in ${tripDays(nextTrip)}d`}
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
+    <div className="space-y-5 pb-6">
+      {/* Embedded keyframes matching reference animations */}
+      <style>{`
+        @keyframes plDrift {
+          0% { transform: translateX(-120px); }
+          100% { transform: translateX(1120px); }
+        }
+        @keyframes plSway {
+          0%, 100% { transform: rotate(-1.6deg); }
+          50% { transform: rotate(1.6deg); }
+        }
+        @keyframes plCloth {
+          0%, 100% { transform: skewY(0deg) scaleX(1); }
+          50% { transform: skewY(4deg) scaleX(0.94); }
+        }
+        @keyframes plBob {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-2.5px); }
+        }
+        .pl-drift { animation: plDrift 90s linear infinite; }
+        .pl-sway { animation: plSway 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+        .pl-cloth { animation: plCloth 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 50%; }
+        .pl-climber { animation: plBob 1.9s ease-in-out infinite; }
+        .pl-flag { cursor: pointer; transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); transform-box: fill-box; transform-origin: 50% 50%; }
+        .pl-flag:hover { transform: translateY(-3px); }
+      `}</style>
 
-          {/* Quick Stats Strip */}
-          <div className="flex flex-wrap gap-3">
-            <div className="rounded-2xl border border-white/80 bg-white/80 px-4 py-3 shadow-xs backdrop-blur">
-              <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-                Milestones
-              </p>
-              <p className="dl-display mt-0.5 text-2xl text-slate-900">
-                {doneCount}
-                <span className="text-sm font-normal text-slate-400">/{totalCount}</span>
-              </p>
-            </div>
-            <div className="rounded-2xl border border-white/80 bg-white/80 px-4 py-3 shadow-xs backdrop-blur">
-              <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-                Completion
-              </p>
-              <p className="dl-display mt-0.5 text-2xl text-emerald-600">{overallPct}%</p>
-            </div>
-          </div>
+      {/* Header */}
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 pt-2 sm:pt-4">
+        <div className="min-w-0">
+          <p className="dl-eyebrow">Plans</p>
+          <h1 className="dl-display mt-1 text-[40px] leading-[1.02] sm:text-[52px]">
+            Your year, step by step
+          </h1>
+          <p className="mt-2 max-w-[560px] text-[14.5px] text-[var(--dl-ink-2)]">
+            What you want to achieve: goals as flags up the mountain, trips on postcards, and a
+            weekly look back.
+          </p>
         </div>
-      </header>
-
-      {/* Navigation Tabs */}
-      <nav
-        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-slate-200/80 bg-white/90 p-1.5 shadow-xs backdrop-blur"
-        aria-label="Plans sections"
-      >
-        {(
-          [
-            ["goals", "Goals", state.goals.length],
-            ["trips", "Trips & events", state.trips.length],
-            ["week", "This week", null],
-            ["review", "Weekly review", null],
-          ] as [Tab, string, number | null][]
-        ).map(([id, label, count]) => {
-          const active = tab === id;
-          return (
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={() => weeklyReview.open()} className="dl-btn dl-btn-primary h-10">
+            <ClipboardCheck className="h-4 w-4" /> Weekly review
+          </button>
+          {nextTrip && (
             <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all ${active
-                  ? "bg-slate-950 text-white shadow-sm"
-                  : "text-[var(--dl-ink-2)] hover:bg-slate-100 hover:text-slate-900"
-                }`}
-            >
-              <span>{label}</span>
-              {count !== null && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-                    }`}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      {tab === "goals" && (
-        <>
-          <section className="dl-card grid overflow-hidden border border-slate-200/80 shadow-sm lg:grid-cols-[1.6fr_1fr]">
-            <MountainRoad
-              goals={state.goals}
-              selectedId={selected?.id}
-              year={currentYear}
-              onSelect={setSelectedId}
-            />
-
-            <div
-              className="flex min-w-0 flex-col border-t bg-white p-5 sm:p-6 lg:border-t-0 lg:border-l"
+              onClick={() => setTab("trips")}
+              className="inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-[13px] font-semibold transition-colors hover:bg-[var(--dl-surface-2)]"
               style={{ borderColor: "var(--dl-line)" }}
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
-                    <Mountain className="h-4 w-4" />
+              <Plane className="h-4 w-4 text-[var(--dl-sky)]" />
+              {nextTrip.name} in {tripDays(nextTrip)} days
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="dl-hscroll -mx-1 mb-5 flex gap-1 overflow-x-auto px-1" role="tablist">
+        <div
+          className="flex shrink-0 gap-1 rounded-full border bg-white p-1"
+          style={{ borderColor: "var(--dl-line)", boxShadow: "var(--dl-shadow)" }}
+        >
+          {(
+            [
+              ["goals", "Goals", state.goals.length],
+              ["trips", "Trips & events", state.trips.length],
+              ["week", "This week", null],
+              ["review", "Weekly review", null],
+            ] as [Tab, string, number | null][]
+          ).map(([id, label, count]) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(id)}
+                className="relative flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors"
+                style={{ color: active ? "#ffffff" : "var(--dl-ink-2)" }}
+              >
+                {active && (
+                  <span
+                    className="absolute inset-0 rounded-full"
+                    style={{ background: "var(--dl-solid)" }}
+                  />
+                )}
+                <span className="relative">{label}</span>
+                {count !== null && (
+                  <span className="relative text-[11.5px] opacity-60">{count}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Goals Tab */}
+      {tab === "goals" && (
+        <>
+          <div className="dl-card flex h-full min-w-0 flex-col overflow-hidden">
+            <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_330px]">
+              <MountainRoad
+                goals={state.goals}
+                selectedId={selected?.id}
+                year={targetYear}
+                onSelect={setSelectedId}
+              />
+
+              <div
+                className="flex flex-col border-t p-5 sm:p-6 lg:border-t-0 lg:border-l"
+                style={{ borderColor: "var(--dl-line)" }}
+              >
+                <div className="mb-4 flex items-start gap-3">
+                  <span
+                    className="dl-wiggle flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px]"
+                    style={{
+                      background: "var(--dl-soft-green)",
+                      color: "var(--dl-tone-green)",
+                    }}
+                  >
+                    <Mountain className="h-[18px] w-[18px]" strokeWidth={2.1} />
                   </span>
-                  <div>
-                    <h2 className="dl-display text-xl">Goals {currentYear}</h2>
-                    <p className="text-xs text-[var(--dl-ink-3)]">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="dl-display truncate text-[22px] leading-[1.1] text-[var(--dl-ink)]">
+                      Goals {targetYear}
+                    </h3>
+                    <p className="mt-0.5 truncate text-[13px] text-[var(--dl-ink-2)]">
                       {state.goals.length} {state.goals.length === 1 ? "goal" : "goals"} · tap a
-                      flag or pill
+                      flag or a name
                     </p>
                   </div>
                 </div>
-              </div>
 
-              {/* Goal Selector Pills */}
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {state.goals.map((goal) => {
-                  const isSelected = selected?.id === goal.id;
-                  return (
-                    <button
-                      key={goal.id}
-                      onClick={() => setSelectedId(goal.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all ${isSelected
-                          ? "border-slate-900 bg-slate-900 text-white shadow-xs"
-                          : "border-slate-200 bg-slate-50/80 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
-                        }`}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ background: toneInk(goal.tone) }}
-                      />
-                      {goal.short ?? goal.name}
-                    </button>
-                  );
-                })}
-                <button
-                  onClick={() => setAddingGoal((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-violet-300 bg-violet-50/50 px-3 py-1.5 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-100/70"
-                >
-                  {addingGoal ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-                  {addingGoal ? "Cancel" : "New goal"}
-                </button>
-              </div>
-
-              {/* Inline New Goal Form (replaces window.prompt) */}
-              {addingGoal && (
-                <form
-                  onSubmit={handleCreateGoal}
-                  className="mt-4 space-y-2.5 rounded-2xl border border-violet-200/80 bg-violet-50/40 p-3.5"
-                >
-                  <input
-                    type="text"
-                    value={newGoalName}
-                    onChange={(e) => setNewGoalName(e.target.value)}
-                    placeholder="What do you want to achieve?"
-                    autoFocus
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
-                  />
-                  <input
-                    type="text"
-                    value={newGoalWhy}
-                    onChange={(e) => setNewGoalWhy(e.target.value)}
-                    placeholder="Why does it matter? (optional)"
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
-                  />
-                  <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={!newGoalName.trim()}
-                      className="rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40"
-                    >
-                      Add goal
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {/* Selected Goal Detail */}
-              {selected ? (
-                <div className="mt-5 flex flex-1 flex-col">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="dl-display text-2xl leading-tight text-slate-950">
-                        {selected.name}
-                      </h3>
-                      {selected.why && (
-                        <p className="mt-1 text-xs leading-relaxed text-[var(--dl-ink-3)]">
-                          {selected.why}
-                        </p>
-                      )}
-                    </div>
-                    <span
-                      className="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-white shadow-xs"
-                      style={{ background: toneInk(selected.tone) }}
-                    >
-                      {percent(selected)}%
-                    </span>
-                  </div>
-
-                  <div className="mt-3.5 h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full transition-all duration-500 ease-out"
-                      style={{
-                        width: `${percent(selected)}%`,
-                        background: toneInk(selected.tone),
-                      }}
-                    />
-                  </div>
-
-                  <div className="mt-4 flex-1 space-y-1">
-                    {selected.milestones.map((item) => (
+                {/* Goal Chips */}
+                <div className="flex flex-wrap gap-1.5">
+                  {state.goals.map((goal) => {
+                    const active = selected?.id === goal.id;
+                    return (
                       <button
-                        key={item.id}
-                        onClick={() => toggleMilestone(selected.id, item.id)}
-                        className="group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-xs transition hover:bg-slate-50"
+                        key={goal.id}
+                        onClick={() => setSelectedId(goal.id)}
+                        className="dl-chip h-7 px-3"
+                        style={
+                          active
+                            ? {
+                              background: "var(--dl-solid)",
+                              color: "#ffffff",
+                              border: "1px solid var(--dl-line)",
+                            }
+                            : {
+                              background: "var(--dl-surface-2)",
+                              color: "var(--dl-ink-2)",
+                              border: "1px solid var(--dl-line)",
+                            }
+                        }
                       >
-                        <span
-                          className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border transition-all ${item.done
-                              ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
-                              : "border-slate-300 bg-white group-hover:border-slate-400"
-                            }`}
-                        >
-                          {item.done && <Check className="h-3 w-3" strokeWidth={3} />}
-                        </span>
-                        <span
-                          className={`transition-colors ${item.done
-                              ? "text-[var(--dl-ink-3)] line-through"
-                              : "font-medium text-slate-800"
-                            }`}
-                        >
-                          {item.title}
-                        </span>
+                        {goal.short ?? goal.name}
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
+                  <button
+                    onClick={() => setAddingGoal((v) => !v)}
+                    className="dl-chip h-7 gap-1 px-3"
+                    style={{
+                      background: "var(--dl-surface)",
+                      color: "var(--dl-primary)",
+                      border: "1px dashed var(--dl-primary)",
+                    }}
+                  >
+                    {addingGoal ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                    {addingGoal ? "Cancel" : "New goal"}
+                  </button>
+                </div>
 
-                  {/* Add Milestone Input */}
-                  <form onSubmit={addMilestone} className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
+                {/* Inline New Goal Form */}
+                {addingGoal && (
+                  <form
+                    onSubmit={createGoal}
+                    className="mt-4 space-y-2 rounded-2xl border p-3"
+                    style={{
+                      borderColor: "var(--dl-line)",
+                      background: "var(--dl-surface-2)",
+                    }}
+                  >
                     <input
                       type="text"
-                      value={newMilestone}
-                      onChange={(e) => setNewMilestone(e.target.value)}
-                      placeholder="Add a milestone..."
-                      className="min-w-0 flex-1 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs text-slate-800 outline-none transition focus:border-slate-400 focus:bg-white"
+                      value={newGoalName}
+                      onChange={(e) => setNewGoalName(e.target.value)}
+                      placeholder="Goal title (e.g. Run a half marathon)"
+                      autoFocus
+                      className="w-full rounded-xl border bg-white px-3 py-2 text-[13px] outline-none"
+                      style={{ borderColor: "var(--dl-line)" }}
                     />
-                    <button
-                      type="submit"
-                      disabled={!newMilestone.trim()}
-                      aria-label="Add milestone"
-                      className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Step
-                    </button>
+                    <input
+                      type="text"
+                      value={newGoalWhy}
+                      onChange={(e) => setNewGoalWhy(e.target.value)}
+                      placeholder="Why? (optional)"
+                      className="w-full rounded-xl border bg-white px-3 py-2 text-[13px] outline-none"
+                      style={{ borderColor: "var(--dl-line)" }}
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={!newGoalName.trim()}
+                        className="dl-btn dl-btn-primary h-8 px-3 text-[12.5px] disabled:opacity-40"
+                      >
+                        Save goal
+                      </button>
+                    </div>
                   </form>
-                </div>
-              ) : (
-                <EmptyPlans onAdd={() => setAddingGoal(true)} label="Add your first goal" />
-              )}
-            </div>
-          </section>
+                )}
 
-          <div className="grid gap-5 lg:grid-cols-[0.95fr_1.4fr]">
-            {/* At a Glance */}
-            <section className="dl-card border border-slate-200/80 p-5 shadow-sm sm:p-6">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
-                  <Target className="h-4 w-4" />
+                {/* Selected Goal Details */}
+                {selected ? (
+                  <div>
+                    <div className="mt-5 flex items-start justify-between gap-3">
+                      <p className="dl-display text-[26px] leading-tight">{selected.name}</p>
+                      <button
+                        onClick={() => setAddingStep((v) => !v)}
+                        className="dl-btn dl-btn-ghost h-8 shrink-0 px-3 text-[12.5px]"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5" /> {addingStep ? "Done" : "Open"}
+                      </button>
+                    </div>
+                    {selected.why && (
+                      <p className="mt-0.5 text-[13px] text-[var(--dl-ink-3)]">{selected.why}</p>
+                    )}
+
+                    <div
+                      className="mt-3 h-1.5 overflow-hidden rounded-full"
+                      style={{ background: "var(--dl-track)" }}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          background: toneInk(selected.tone),
+                          width: `${percent(selected)}%`,
+                        }}
+                      />
+                    </div>
+
+                    {/* Vertical Timeline Milestones */}
+                    <div className="relative mt-4 pl-1">
+                      {selected.milestones.length > 1 && (
+                        <span
+                          className="absolute top-3 bottom-3 left-[11px] w-[2px]"
+                          style={{ background: "var(--dl-line)" }}
+                        />
+                      )}
+                      {selected.milestones.map((item) => (
+                        <div
+                          key={item.id}
+                          onClick={() => toggleMilestone(selected.id, item.id)}
+                          className="dl-row relative flex cursor-pointer items-center gap-3 py-1.5"
+                        >
+                          <button
+                            type="button"
+                            className="dl-check relative z-[1] rounded-full"
+                            data-on={item.done ? "true" : "false"}
+                            aria-label={item.done ? "Mark not done" : "Mark done"}
+                          >
+                            {item.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                          </button>
+                          <span
+                            className={`text-[14px] font-medium ${item.done ? "text-[var(--dl-ink-3)] line-through" : ""
+                              }`}
+                          >
+                            {item.title}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {addingStep && (
+                      <form onSubmit={addMilestone} className="mt-3 flex gap-2">
+                        <input
+                          type="text"
+                          value={newStep}
+                          onChange={(e) => setNewStep(e.target.value)}
+                          placeholder="Add milestone..."
+                          autoFocus
+                          className="min-w-0 flex-1 rounded-full border bg-white px-3 py-1.5 text-[13px] outline-none"
+                          style={{ borderColor: "var(--dl-line)" }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={!newStep.trim()}
+                          className="dl-btn dl-btn-primary h-8 px-3 text-[12px] disabled:opacity-40"
+                        >
+                          Add
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                ) : (
+                  <EmptyPlans onAdd={() => setAddingGoal(true)} label="Add your first goal" />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom 2-Column Grid */}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+            {/* At a glance */}
+            <div className="dl-card flex h-full min-w-0 flex-col p-5 sm:p-6">
+              <div className="mb-5 flex items-start gap-3">
+                <span
+                  className="dl-wiggle flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px]"
+                  style={{
+                    background: "var(--dl-soft-green)",
+                    color: "var(--dl-tone-green)",
+                  }}
+                >
+                  <Target className="h-[18px] w-[18px]" strokeWidth={2.1} />
                 </span>
-                <div>
-                  <h2 className="dl-display text-xl">At a glance</h2>
-                  <p className="text-xs text-[var(--dl-ink-3)]">
-                    Every goal, one line each · tap to inspect
+                <div className="min-w-0 flex-1">
+                  <h3 className="dl-display truncate text-[22px] leading-[1.1] text-[var(--dl-ink)]">
+                    At a glance
+                  </h3>
+                  <p className="mt-0.5 truncate text-[13px] text-[var(--dl-ink-2)]">
+                    Every goal, one line each · tap to open
                   </p>
                 </div>
               </div>
-              <div className="mt-4 divide-y divide-slate-100">
+
+              <div
+                className="flex flex-1 flex-col divide-y"
+                style={{ borderColor: "var(--dl-line)" }}
+              >
                 {state.goals.map((goal) => {
                   const pct = percent(goal);
                   const ink = toneInk(goal.tone);
-                  const active = selected?.id === goal.id;
+                  const r = 19;
+                  const circ = 2 * Math.PI * r;
+                  const offset = circ * (1 - pct / 100);
                   return (
                     <button
                       key={goal.id}
-                      onClick={() => setSelectedId(goal.id)}
-                      className={`group flex w-full items-center gap-3.5 rounded-xl px-2 py-3 text-left transition ${active ? "bg-slate-50" : "hover:bg-slate-50/70"
-                        }`}
+                      aria-label={`Open ${goal.name}`}
+                      onClick={() => {
+                        setSelectedId(goal.id);
+                        setTab("goals");
+                      }}
+                      className="flex flex-1 items-center gap-3 py-3 text-left first:pt-0 last:pb-0"
+                      style={{ borderColor: "var(--dl-line)" }}
                     >
-                      <ProgressRing value={pct} color={ink} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-slate-900">
-                          {goal.name}
+                      <div className="relative shrink-0">
+                        <svg width="48" height="48" className="-rotate-90" aria-hidden="true">
+                          <circle
+                            cx="24"
+                            cy="24"
+                            r={r}
+                            fill="none"
+                            stroke="var(--dl-track)"
+                            strokeWidth="5"
+                          />
+                          <circle
+                            cx="24"
+                            cy="24"
+                            r={r}
+                            fill="none"
+                            stroke={ink}
+                            strokeWidth="5"
+                            strokeLinecap="round"
+                            strokeDasharray={circ}
+                            strokeDashoffset={offset}
+                            style={{ transition: "stroke-dashoffset 0.4s ease" }}
+                          />
+                        </svg>
+                        <span className="absolute inset-0 flex items-center justify-center text-[11.5px] font-bold tabular-nums">
+                          {pct}%
                         </span>
-                        <span className="mt-0.5 block text-[11px] text-[var(--dl-ink-3)]">
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14px] font-semibold">{goal.name}</p>
+                        <p className="text-[12px] text-[var(--dl-ink-3)]">
                           {goal.milestones.filter((item) => item.done).length} of{" "}
                           {goal.milestones.length} milestones
-                        </span>
-                      </span>
-                      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
-                        <span
-                          className="block h-full rounded-full transition-all duration-500"
-                          style={{ width: `${pct}%`, background: ink }}
+                        </p>
+                      </div>
+                      <div
+                        className="hidden w-16 overflow-hidden rounded-full bg-[var(--dl-track)] sm:block"
+                        style={{ height: 6 }}
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{ background: ink, width: `${pct}%` }}
                         />
-                      </span>
+                      </div>
                     </button>
                   );
                 })}
                 {!state.goals.length && (
-                  <p className="py-10 text-center text-xs text-[var(--dl-ink-3)]">
+                  <p className="py-8 text-center text-[13px] text-[var(--dl-ink-3)]">
                     Your goals will appear here.
                   </p>
                 )}
               </div>
-            </section>
+            </div>
 
-            {/* Monthly Chart */}
-            <section className="dl-card border border-slate-200/80 p-5 shadow-sm sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 ring-1 ring-violet-100">
-                    <BarChart3 className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h2 className="dl-display text-xl">Milestones in {currentYear}</h2>
-                    <p className="text-xs text-[var(--dl-ink-3)]">
-                      Bars: monthly · line: cumulative total
-                    </p>
-                  </div>
-                </div>
-                <span className="dl-display text-2xl text-slate-900">
-                  {totalSteps || doneCount}
-                  <small className="ml-1 text-xs font-normal text-[var(--dl-ink-3)]">steps</small>
+            {/* Milestones this year */}
+            <div className="dl-card flex h-full min-w-0 flex-col p-5 sm:p-6">
+              <div className="mb-5 flex items-start gap-3">
+                <span
+                  className="dl-wiggle flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px]"
+                  style={{
+                    background: "var(--dl-soft-violet)",
+                    color: "var(--dl-tone-violet)",
+                  }}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M13 17V9" />
+                    <path d="M18 17V5" />
+                    <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+                    <path d="M8 17v-3" />
+                  </svg>
                 </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="dl-display truncate text-[22px] leading-[1.1] text-[var(--dl-ink)]">
+                    Milestones this year
+                  </h3>
+                  <p className="mt-0.5 truncate text-[13px] text-[var(--dl-ink-2)]">
+                    Bars: ticked each month · line: running total
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <p className="dl-display text-[30px] leading-none">
+                    <span>{totalSteps || doneCount}</span>
+                    <span className="ml-1 text-[13px] text-[var(--dl-ink-3)]">steps</span>
+                  </p>
+                </div>
               </div>
-              <MonthlyChart values={state.monthly} year={currentYear} />
-            </section>
+
+              <MonthlyChart values={state.monthly} />
+            </div>
           </div>
         </>
       )}
 
-      {tab === "trips" && (
-        <TripsPanel trips={state.trips} onTogglePack={togglePackingItem} />
-      )}
-      {tab === "week" && (
-        <WeekPanel goals={state.goals} onToggleMilestone={toggleMilestone} />
-      )}
+      {tab === "trips" && <TripsPanel trips={state.trips} onTogglePack={togglePackingItem} />}
+      {tab === "week" && <WeekPanel goals={state.goals} onToggleMilestone={toggleMilestone} />}
       {tab === "review" && (
-        <section className="dl-card flex flex-col items-start gap-4 border border-slate-200/80 bg-gradient-to-br from-white to-violet-50/40 p-7 shadow-sm">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
-            <CalendarCheck className="h-5 w-5" />
-          </span>
+        <section className="dl-card flex flex-col items-start gap-4 p-6">
           <h2 className="dl-display text-2xl">A moment to look back</h2>
-          <p className="max-w-lg text-sm leading-relaxed text-[var(--dl-ink-2)]">
-            Review this week’s progress, notice what moved the needle, and decide what deserves your
-            focus next.
+          <p className="text-sm text-[var(--dl-ink-2)]">
+            Review this week’s progress, notice what mattered, and choose what comes next.
           </p>
-          <button
-            onClick={() => weeklyReview.open()}
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--dl-primary)] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:brightness-110"
-          >
-            <CalendarCheck className="h-4 w-4" /> Start weekly review
+          <button onClick={() => weeklyReview.open()} className="dl-btn dl-btn-primary h-10">
+            <ClipboardCheck className="h-4 w-4" /> Start weekly review
           </button>
         </section>
       )}
@@ -507,34 +599,9 @@ export default function PlansPage() {
   );
 }
 
-function ProgressRing({ value, color }: { value: number; color: string }) {
-  const r = 16;
-  const c = 2 * Math.PI * r;
-  const offset = c - (value / 100) * c;
-  return (
-    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center">
-      <svg className="h-10 w-10 -rotate-90" viewBox="0 0 40 40" aria-hidden>
-        <circle cx="20" cy="20" r={r} fill="none" stroke="#f1f5f9" strokeWidth="3.5" />
-        <circle
-          cx="20"
-          cy="20"
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={offset}
-          className="transition-all duration-500"
-        />
-      </svg>
-      <span className="absolute text-[9px] font-bold" style={{ color }}>
-        {value}%
-      </span>
-    </span>
-  );
-}
-
+/* ============================================================================
+ * MountainRoad (Exact reference SVG with path-anchored flags & climber)
+ * ========================================================================== */
 function MountainRoad({
   goals,
   selectedId,
@@ -546,179 +613,459 @@ function MountainRoad({
   year: number;
   onSelect: (id: string) => void;
 }) {
+  const pathRef = useRef<SVGPathElement | null>(null);
+  const [flagPoints, setFlagPoints] = useState<{ x: number; y: number }[]>([]);
+  const [climberPos, setClimberPos] = useState<{ x: number; y: number }>({ x: 450, y: 300 });
+
   const overall = Math.round(
     (goals.reduce((sum, goal) => sum + progress(goal), 0) / Math.max(1, goals.length)) * 100,
   );
 
+  useEffect(() => {
+    const el = pathRef.current;
+    if (!el) return;
+    const totalLen = el.getTotalLength();
+
+    // Evenly distribute all goals along the path so 5+ goals never stack
+    const count = goals.length;
+    const pts = goals.map((_, i) => {
+      const t = count === 1 ? 0.5 : 0.19 + (i / (count - 1)) * 0.65;
+      const p = el.getPointAtLength(totalLen * t);
+      return { x: p.x, y: p.y };
+    });
+    setFlagPoints(pts);
+
+    const climberT = 0.08 + (overall / 100) * 0.84;
+    const cp = el.getPointAtLength(totalLen * climberT);
+    setClimberPos({ x: cp.x, y: cp.y });
+  }, [goals.length, overall]);
+
   return (
-    <div className="relative min-h-[360px] overflow-hidden bg-sky-300 lg:min-h-[440px]">
+    <div className="relative lg:h-full">
       <svg
-        viewBox="0 0 760 440"
-        preserveAspectRatio="none"
-        className="absolute inset-0 h-full w-full"
-        aria-hidden
+        viewBox="70 0 770 460"
+        preserveAspectRatio="xMidYMax slice"
+        className="block h-auto w-full sm:h-[380px] lg:h-full lg:min-h-[420px]"
+        aria-label="Goals mountain"
       >
         <defs>
-          <linearGradient id="plan-sky" x2="0" y2="1">
-            <stop stopColor="#63a8e5" />
-            <stop offset="0.65" stopColor="#b7dcfa" />
-            <stop offset="1" stopColor="#e5f2ff" />
+          <linearGradient id="plSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#7db4e3" />
+            <stop offset="60%" stopColor="#b8d8f0" />
+            <stop offset="100%" stopColor="#eaf4fb" />
           </linearGradient>
-          <radialGradient id="plan-sun" cx="82%" cy="18%" r="24%">
-            <stop stopColor="#fff7d6" stopOpacity="0.9" />
-            <stop offset="1" stopColor="#fff7d6" stopOpacity="0" />
+          <linearGradient id="plRock" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#8fa6c9" />
+            <stop offset="100%" stopColor="#5d6f99" />
+          </linearGradient>
+          <radialGradient id="plGlow">
+            <stop offset="0%" stopColor="#fff4c2" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#fff4c2" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <rect width="760" height="440" fill="url(#plan-sky)" />
-        <rect width="760" height="440" fill="url(#plan-sun)" />
-        {/* Far & Mid Peaks */}
-        <path d="M0 295 205 135 372 290 500 70 760 300V440H0Z" fill="#9fb9d2" />
-        <path d="M500 70 548 112 522 122 504 106 480 120 462 104Z" fill="#f1f7fd" opacity="0.85" />
-        <path d="M170 285 410 120 570 300 690 182 760 248V440H130Z" fill="#7d95b8" />
-        <path d="M0 345 230 300 385 332 535 312 760 340V440H0Z" fill="#76a56e" />
-        {/* Winding Road */}
+
+        <rect width="1000" height="460" fill="url(#plSky)" />
+        <circle cx="880" cy="90" r="150" fill="url(#plGlow)" />
+        <circle cx="880" cy="90" r="40" fill="#ffe08a" />
+
+        {/* Drifting clouds */}
+        <g className="pl-drift" style={{ animationDuration: "90s", animationDelay: "-20s" }}>
+          <g transform="translate(0 70) scale(0.8)" fill="#fff" opacity="0.9">
+            <ellipse cx="0" cy="22" rx="70" ry="20" />
+            <circle cx="-28" cy="10" r="26" />
+            <circle cx="10" cy="0" r="34" />
+            <circle cx="42" cy="14" r="22" />
+          </g>
+        </g>
+        <g className="pl-drift" style={{ animationDuration: "120s", animationDelay: "-70s" }}>
+          <g transform="translate(0 150) scale(0.6)" fill="#fff" opacity="0.9">
+            <ellipse cx="0" cy="22" rx="70" ry="20" />
+            <circle cx="-28" cy="10" r="26" />
+            <circle cx="10" cy="0" r="34" />
+            <circle cx="42" cy="14" r="22" />
+          </g>
+        </g>
+
+        {/* Mountains & Hills */}
         <path
-          d="M-10 365C120 340 210 330 290 316S385 282 430 270 510 240 545 206 600 168 640 142 700 92 775 50"
-          fill="none"
-          stroke="#d9dde8"
-          strokeWidth="26"
+          d="M0 330 L120 250 L210 300 L330 210 L430 290 L520 240 L600 300 L1000 280 L1000 460 L0 460 Z"
+          fill="#a9c6d6"
         />
         <path
-          d="M-10 365C120 340 210 330 290 316S385 282 430 270 510 240 545 206 600 168 640 142 700 92 775 50"
+          d="M40 460 L330 300 L480 210 L600 140 L735 62 L820 140 L900 220 L1000 280 L1000 460 Z"
+          fill="url(#plRock)"
+        />
+        <path
+          d="M735 62 L690 110 L712 104 L726 122 L746 100 L770 116 L780 98 Z"
+          fill="#ffffff"
+        />
+        <path d="M600 140 L735 62 L700 140 L640 200 Z" fill="#ffffff" opacity="0.12" />
+        <path
+          d="M0 400 C 160 360, 280 380, 420 400 S 760 380, 1000 410 L1000 460 L0 460 Z"
+          fill="#7fb07d"
+        />
+        <path
+          d="M0 430 C 200 410, 420 440, 640 430 S 900 420, 1000 440 L1000 460 L0 460 Z"
+          fill="#6aa36d"
+        />
+
+        {/* Swaying Trees */}
+        <g className="pl-sway" style={{ animationDelay: "0s" }}>
+          <rect x="38" y="414" width="4" height="10" fill="#3b4466" />
+          <path d="M40 380 L56 420 L24 420 Z" fill="#5d9a64" />
+        </g>
+        <g className="pl-sway" style={{ animationDelay: "0.4s" }}>
+          <rect x="878" y="412" width="4" height="10" fill="#3b4466" />
+          <path d="M880 374 L897.6 418 L862.4 418 Z" fill="#4e8a5a" />
+        </g>
+        <g className="pl-sway" style={{ animationDelay: "0.8s" }}>
+          <rect x="928" y="418" width="4" height="10" fill="#3b4466" />
+          <path d="M930 390 L943.6 424 L916.4 424 Z" fill="#5d9a64" />
+        </g>
+        <g className="pl-sway" style={{ animationDelay: "1.2s" }}>
+          <rect x="958" y="410" width="4" height="10" fill="#3b4466" />
+          <path d="M960 366 L980 416 L940 416 Z" fill="#4e8a5a" />
+        </g>
+
+        {/* Basecamp House */}
+        <g>
+          <rect x="92" y="392" width="40" height="30" rx="1.5" fill="#fff" />
+          <path d="M88 392 L112 374 L136 392 Z" fill="#e5486a" />
+          <rect x="106" y="404" width="10" height="18" fill="#5869c9" />
+        </g>
+
+        {/* Winding Trail */}
+        <path
+          ref={pathRef}
+          d={ROAD_PATH}
           fill="none"
-          stroke="white"
+          stroke="#e6ebf7"
+          strokeWidth="9"
+          strokeLinecap="round"
+          opacity="0.8"
+        />
+        <path
+          d={ROAD_PATH}
+          fill="none"
+          stroke="#ffffff"
           strokeWidth="2"
-          strokeDasharray="9 9"
+          strokeDasharray="6 8"
+          strokeLinecap="round"
         />
+
+        {/* Summit Flag */}
+        <g>
+          <path d="M735 62 L735 22" stroke="#3b4466" strokeWidth="2.5" />
+          <path className="pl-cloth" d="M735 22 L768 30 L735 38 Z" fill="#ffc53d" />
+          <text
+            x="727"
+            y="34"
+            textAnchor="end"
+            className="max-sm:hidden"
+            fontSize="13"
+            fontWeight="700"
+            fill="#0e1530"
+            style={{ fontFamily: "var(--font-dl)" }}
+          >
+            {year}
+          </text>
+        </g>
+
+        {/* Goal Flags pinned along the trail */}
+        {goals.map((goal, index) => {
+          const fallback = [
+            { x: 222, y: 386 },
+            { x: 387, y: 342 },
+            { x: 508, y: 251 },
+            { x: 630, y: 185 },
+          ][index % 4];
+          const pt = flagPoints[index] ?? fallback;
+          const active = goal.id === selectedId;
+          const ink = toneInk(goal.tone);
+          const label = `${percent(goal)}% · ${goal.short ?? goal.name}`;
+          const pillW = Math.max(96, label.length * 6.8 + 20);
+
+          return (
+            <g
+              key={goal.id}
+              className="pl-flag"
+              role="button"
+              tabIndex={0}
+              aria-label={`${goal.name}, ${percent(goal)}% done`}
+              onClick={() => onSelect(goal.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelect(goal.id);
+                }
+              }}
+              style={{ transform: active ? "translateY(-4px)" : undefined }}
+            >
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={active ? 9 : 6}
+                fill="#fff"
+                stroke={ink}
+                strokeWidth="3"
+              />
+              <path
+                d={`M${pt.x} ${pt.y - 6} L${pt.x} ${pt.y - 52}`}
+                stroke="#3b4466"
+                strokeWidth="2.5"
+              />
+              <path
+                className="pl-cloth"
+                d={`M${pt.x} ${pt.y - 52} L${pt.x + 38} ${pt.y - 43} L${pt.x} ${pt.y - 34} Z`}
+                fill={ink}
+              />
+              <g transform={`translate(${pt.x + 12} ${pt.y - 76})`} className="max-sm:hidden">
+                <rect
+                  x="-14"
+                  y="-14"
+                  width={pillW}
+                  height="24"
+                  rx="12"
+                  fill="#ffffff"
+                  opacity={active ? 1 : 0.9}
+                />
+                <text
+                  x="-4"
+                  y="2.5"
+                  fontSize="12"
+                  fontWeight="600"
+                  fill="#0e1530"
+                  style={{ fontFamily: "var(--font-dl)" }}
+                >
+                  {label}
+                </text>
+              </g>
+            </g>
+          );
+        })}
+
+        {/* Animated Climber */}
+        <g
+          style={{
+            transform: `translate(${climberPos.x}px, ${climberPos.y}px)`,
+            transition: "transform 1.1s cubic-bezier(0.34, 1.4, 0.64, 1)",
+          }}
+        >
+          <g className="pl-climber">
+            <path
+              d="M-2 -14 L-6 -2 M2 -14 L6 -2"
+              stroke="#0e1530"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+            />
+            <rect x="-9" y="-30" width="9" height="13" rx="3" fill="#ffc53d" />
+            <path d="M0 -30 L0 -14" stroke="#e5486a" strokeWidth="8" strokeLinecap="round" />
+            <path
+              d="M2 -26 L11 -18 L12 -4"
+              stroke="#3b4466"
+              strokeWidth="2"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <circle cx="1" cy="-37" r="6" fill="#f3c7a6" />
+            <path d="M-5 -39 C -4 -47, 7 -47, 7 -39 Z" fill="#3451e8" />
+          </g>
+        </g>
       </svg>
 
-      <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur">
-        <Mountain className="h-3.5 w-3.5 text-emerald-600" /> {overall}% of the way up
+      <div className="pointer-events-none absolute top-0 left-0 p-5 sm:p-7">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-[12.5px] font-semibold backdrop-blur">
+          <Mountain className="h-3.5 w-3.5" /> {overall}% of the way up
+        </span>
       </div>
-      <span className="absolute top-4 right-4 rounded-full bg-slate-900/15 px-3 py-1 text-xs font-bold text-slate-800 backdrop-blur-xs">
-        {year} ⚑
-      </span>
-
-      {/* Dynamically spaced flags anchored at pin base so none clip or overlap */}
-      {goals.map((goal, index) => {
-        const x =
-          goals.length === 1 ? 50 : 16 + (index / (goals.length - 1)) * 68;
-        const y = 88 - percent(goal) * 0.5;
-        const active = goal.id === selectedId;
-        const ink = toneInk(goal.tone);
-
-        return (
-          <button
-            key={goal.id}
-            onClick={() => onSelect(goal.id)}
-            style={{ left: `${x}%`, top: `${y}%` }}
-            className={`group absolute flex -translate-x-1/2 -translate-y-full flex-col items-center transition-all duration-300 ${active ? "z-20 scale-105" : "z-10 hover:z-20 hover:scale-105"
-              }`}
-          >
-            <span
-              className={`mb-1.5 block max-w-[130px] truncate rounded-full px-2.5 py-1 text-[10px] font-semibold shadow-sm transition ${active
-                  ? "bg-slate-950 text-white ring-2 ring-white/80"
-                  : "bg-white/95 text-slate-800 group-hover:bg-white"
-                }`}
-            >
-              {percent(goal)}% · {goal.short ?? goal.name}
-            </span>
-            <span className="relative block h-8 w-0.5 bg-slate-800">
-              <span
-                className="absolute top-0 left-0.5 block h-3.5 w-5"
-                style={{
-                  background: ink,
-                  clipPath: "polygon(0 0,100% 28%,0 100%)",
-                }}
-              />
-            </span>
-            <span
-              className={`-mt-1 block h-3.5 w-3.5 rounded-full border-[3px] border-white shadow transition ${active ? "scale-110 ring-4 ring-white/50" : ""
-                }`}
-              style={{ background: active ? ink : "#334155" }}
-            />
-          </button>
-        );
-      })}
     </div>
   );
 }
 
-function MonthlyChart({ values, year }: { values: number[]; year: number }) {
+/* ============================================================================
+ * MonthlyChart (Exact 640x330 SVG with bars, area fill, running-total line)
+ * ========================================================================== */
+function MonthlyChart({ values }: { values: number[] }) {
+  const [hovered, setHovered] = useState<number | null>(null);
   const safeValues = values.length ? values : Array(12).fill(0);
-  const cumulative = safeValues.reduce<number[]>((acc, val) => {
-    acc.push((acc[acc.length - 1] ?? 0) + val);
+  const count = safeValues.length;
+  const currentMonth = new Date().getMonth();
+
+  const cumulative = safeValues.reduce<number[]>((acc, v) => {
+    acc.push((acc[acc.length - 1] ?? 0) + v);
     return acc;
   }, []);
 
   const maxBar = Math.max(1, ...safeValues);
   const maxCum = Math.max(1, cumulative[cumulative.length - 1] ?? 1);
+  const midLabel = Math.round(maxBar / 2);
 
-  const linePoints = cumulative
-    .map((sum, i) => {
-      const x = ((i + 0.5) / safeValues.length) * 100;
-      const y = 100 - (sum / maxCum) * 86 - 4;
-      return `${x},${y}`;
-    })
+  const left = 30;
+  const right = 628;
+  const top = 18;
+  const bottom = 302;
+  const chartH = bottom - top;
+  const slotW = (right - left) / count;
+  const barW = Math.min(28, slotW * 0.56);
+
+  const points = safeValues.map((val, i) => {
+    const cx = left + (i + 0.5) * slotW;
+    const barH = (val / maxBar) * chartH;
+    const barY = bottom - barH;
+    const lineY = bottom - (cumulative[i] / maxCum) * chartH;
+    const month = new Date(2026, i, 1).toLocaleDateString("en", { month: "short" });
+    return { val, cum: cumulative[i], cx, barH, barY, lineY, month };
+  });
+
+  const linePath = points
+    .map((p, i) => `${i === 0 ? "M" : "L"}${p.cx} ${p.lineY}`)
     .join(" ");
+  const areaPath = `${linePath} L${points[points.length - 1].cx} ${bottom} L${points[0].cx} ${bottom} Z`;
 
   return (
-    <div className="mt-6">
-      <div className="relative h-52 border-b border-slate-200/80 px-1">
-        {/* Subtle horizontal guide lines */}
-        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between pb-6">
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="w-full border-t border-dashed border-slate-100" />
-          ))}
-        </div>
+    <div className="relative mt-auto pt-2">
+      <svg
+        viewBox="0 0 640 330"
+        className="block h-auto w-full overflow-visible"
+        role="img"
+        aria-label="Milestones ticked per month"
+      >
+        <defs>
+          <linearGradient id="mcBar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#9a7dff" />
+            <stop offset="100%" stopColor="#6a4ae8" />
+          </linearGradient>
+          <linearGradient id="mcNow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ff8fa6" />
+            <stop offset="100%" stopColor="#e5486a" />
+          </linearGradient>
+          <linearGradient id="mcArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#3451e8" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#3451e8" stopOpacity="0" />
+          </linearGradient>
+        </defs>
 
-        {/* Bars */}
-        <div className="relative z-10 flex h-full items-end justify-between gap-1.5">
-          {safeValues.map((value, index) => {
-            const month = new Date(year, index, 1).toLocaleDateString("en", { month: "short" });
-            const barPct = value === 0 ? 3 : Math.max(8, (value / maxBar) * 86);
-            return (
-              <div
-                key={month}
-                className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
-              >
-                <div className="relative flex h-[86%] w-full items-end justify-center">
-                  <span
-                    className="w-[64%] rounded-t-lg bg-gradient-to-t from-violet-600 to-violet-400 transition-all duration-300 group-hover:brightness-110"
-                    style={{ height: `${barPct}%` }}
-                  />
-                  <span className="pointer-events-none absolute -top-6 rounded-md bg-slate-900 px-1.5 py-0.5 text-[9px] font-semibold text-white opacity-0 shadow-xs transition group-hover:opacity-100">
-                    +{value} ({cumulative[index]})
-                  </span>
-                </div>
-                <span className="text-[10px] font-medium text-[var(--dl-ink-3)]">{month}</span>
-              </div>
-            );
-          })}
-        </div>
+        {/* Grid lines */}
+        {[
+          { y: bottom, label: "0" },
+          { y: top + chartH / 2, label: String(midLabel) },
+          { y: top, label: String(maxBar) },
+        ].map((g) => (
+          <g key={g.y}>
+            <line x1={left} x2={right} y1={g.y} y2={g.y} stroke="var(--dl-track)" />
+            <text x="22" y={g.y + 4} fontSize="10" textAnchor="end" fill="var(--dl-ink-3)">
+              {g.label}
+            </text>
+          </g>
+        ))}
 
-        {/* Normalized Running Total SVG Line */}
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-x-1 top-0 z-20 h-[86%] w-[calc(100%-0.5rem)] overflow-visible"
-          aria-hidden
-        >
-          <polyline
-            fill="none"
-            stroke="#2563eb"
+        {/* Cumulative Area */}
+        <path d={areaPath} fill="url(#mcArea)" />
+
+        {/* Monthly Bars */}
+        {points.map((p, i) => {
+          const isNow = i === currentMonth;
+          return (
+            <rect
+              key={p.month}
+              x={p.cx - barW / 2}
+              y={p.barY}
+              width={barW}
+              height={Math.max(0, p.barH)}
+              rx="6"
+              fill={isNow ? "url(#mcNow)" : "url(#mcBar)"}
+              opacity={hovered === null || hovered === i ? 1 : 0.65}
+              style={{ transition: "opacity 0.15s ease" }}
+            />
+          );
+        })}
+
+        {/* Running Total Line */}
+        <path
+          d={linePath}
+          fill="none"
+          stroke="#3451e8"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Line Dots */}
+        {points.map((p, i) => (
+          <circle
+            key={p.month}
+            cx={p.cx}
+            cy={p.lineY}
+            r={hovered === i ? 5 : 3}
+            fill="var(--dl-surface)"
+            stroke="#3451e8"
             strokeWidth="2"
-            vectorEffect="non-scaling-stroke"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            points={linePoints}
+            style={{ transition: "r 0.2s" }}
           />
-        </svg>
-      </div>
+        ))}
+
+        {/* X-Axis Month Labels */}
+        {points.map((p, i) => {
+          const isNow = i === currentMonth;
+          return (
+            <text
+              key={p.month}
+              x={p.cx}
+              y="322"
+              fontSize="10.5"
+              textAnchor="middle"
+              fill={isNow ? "#e5486a" : "var(--dl-ink-3)"}
+              fontWeight={isNow ? "700" : "500"}
+            >
+              {p.month}
+            </text>
+          );
+        })}
+
+        {/* Hover Tooltip */}
+        {hovered !== null && points[hovered] && (
+          <g
+            transform={`translate(${Math.min(540, Math.max(40, points[hovered].cx - 46))} ${Math.max(
+              0,
+              points[hovered].lineY - 36,
+            )})`}
+            pointerEvents="none"
+          >
+            <rect width="92" height="24" rx="8" fill="#0e1530" opacity="0.92" />
+            <text
+              x="46"
+              y="15.5"
+              fontSize="10.5"
+              fontWeight="600"
+              textAnchor="middle"
+              fill="#ffffff"
+            >
+              {points[hovered].month}: +{points[hovered].val} ({points[hovered].cum})
+            </text>
+          </g>
+        )}
+
+        {/* Transparent Hover Hitboxes */}
+        {points.map((p, i) => (
+          <rect
+            key={p.month}
+            x={left + i * slotW}
+            y={top}
+            width={slotW}
+            height={304}
+            fill="transparent"
+            onMouseEnter={() => setHovered(i)}
+            onMouseLeave={() => setHovered(null)}
+          />
+        ))}
+      </svg>
     </div>
   );
 }
 
+/* ============================================================================
+ * TripsPanel & Illustrated Postcard TripCard (Matches screenshot 2)
+ * ========================================================================== */
 function TripsPanel({
   trips,
   onTogglePack,
@@ -727,25 +1074,31 @@ function TripsPanel({
   onTogglePack: (tripId: string, itemIndex: number) => void;
 }) {
   return (
-    <section className="dl-card border border-slate-200/80 p-5 shadow-sm sm:p-6">
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 ring-1 ring-sky-100">
-          <Plane className="h-4 w-4" />
+    <section className="dl-card p-5 sm:p-6">
+      <div className="mb-5 flex items-start gap-3">
+        <span
+          className="dl-wiggle flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px]"
+          style={{ background: "var(--dl-soft-sky, #e8f5ff)", color: "var(--dl-sky, #0284c7)" }}
+        >
+          <Plane className="h-[18px] w-[18px]" strokeWidth={2.1} />
         </span>
-        <div>
-          <h2 className="dl-display text-xl">Trips & events</h2>
-          <p className="text-xs text-[var(--dl-ink-3)]">
-            Flip any postcard to view and check off its packing list
+        <div className="min-w-0 flex-1">
+          <h2 className="dl-display truncate text-[22px] leading-[1.1] text-[var(--dl-ink)]">
+            Trips &amp; events
+          </h2>
+          <p className="mt-0.5 truncate text-[13px] text-[var(--dl-ink-2)]">
+            Tap a postcard to flip it to the packing list
           </p>
         </div>
       </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {trips.length ? (
           trips.map((trip) => (
             <TripCard key={trip.id} trip={trip} onTogglePack={onTogglePack} />
           ))
         ) : (
-          <p className="rounded-2xl bg-[var(--dl-surface-2)] p-6 text-sm text-[var(--dl-ink-3)] sm:col-span-2 xl:col-span-3">
+          <p className="rounded-2xl bg-[var(--dl-surface-2)] p-5 text-sm text-[var(--dl-ink-3)] sm:col-span-2 lg:col-span-3">
             No trips or events planned yet.
           </p>
         )}
@@ -764,28 +1117,41 @@ function TripCard({
   const [flipped, setFlipped] = useState(false);
   const days = tripDays(trip);
   const parsedDate = parseTripDate(trip.date);
+  const monthLabel = parsedDate
+    ? parsedDate.toLocaleDateString("en", { month: "short" }).toUpperCase()
+    : "TBD";
+  const fullDate = parsedDate
+    ? parsedDate.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })
+    : trip.date;
   const packedCount = trip.list.filter((item) => item.done).length;
 
-  const bg =
-    trip.scene === "beach"
-      ? "linear-gradient(180deg,#ffbd91,#ffe0bd 48%,#64c4e2 49%,#73c9e7 72%,#a68e62 73%)"
-      : trip.scene === "city"
-        ? "linear-gradient(180deg,#fa8fc5,#f9c3de 58%,#6a9fc0 59%,#466b87)"
-        : "linear-gradient(180deg,#7fe0c0,#b7f0d6 58%,#94b878 59%,#53724f)";
+  const stampColor =
+    trip.scene === "beach" ? "#4b7bec" : trip.scene === "city" ? "#d65a8a" : "#2f855a";
 
   if (flipped) {
     return (
-      <div className="flex h-64 flex-col overflow-hidden rounded-[24px] border border-slate-200 bg-white p-4 shadow-md transition-all">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+      <div
+        className="flex h-[250px] flex-col overflow-hidden rounded-[22px] border bg-white p-4 shadow-md"
+        style={{ borderColor: "var(--dl-line)" }}
+      >
+        <div
+          className="flex items-center justify-between gap-2 border-b pb-2.5"
+          style={{ borderColor: "var(--dl-line)" }}
+        >
           <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-slate-900">{trip.name}</p>
-            <p className="text-[10px] font-medium text-slate-500">
-              {packedCount}/{trip.list.length} packed
+            <p className="truncate text-[14px] font-semibold text-[var(--dl-ink)]">{trip.name}</p>
+            <p className="text-[11.5px] text-[var(--dl-ink-3)]">
+              {packedCount} of {trip.list.length} packed
             </p>
           </div>
           <button
             onClick={() => setFlipped(false)}
-            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-700 transition hover:bg-slate-100"
+            className="dl-chip h-7 gap-1 px-2.5 text-[11px]"
+            style={{
+              background: "var(--dl-surface-2)",
+              color: "var(--dl-ink-2)",
+              border: "1px solid var(--dl-line)",
+            }}
           >
             <RotateCw className="h-3 w-3" /> Postcard
           </button>
@@ -794,26 +1160,28 @@ function TripCard({
         <div className="mt-2.5 flex-1 space-y-1 overflow-y-auto pr-1">
           {trip.list.length ? (
             trip.list.map((item, idx) => (
-              <button
+              <div
                 key={idx}
                 onClick={() => onTogglePack(trip.id, idx)}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-slate-50"
+                className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-[13px] hover:bg-[var(--dl-surface-2)]"
               >
-                <span
-                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${item.done
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-slate-300 bg-white"
-                    }`}
+                <button
+                  type="button"
+                  className="dl-check rounded-full"
+                  data-on={item.done ? "true" : "false"}
+                  aria-label={item.done ? "Unpack item" : "Pack item"}
                 >
                   {item.done && <Check className="h-3 w-3" strokeWidth={3} />}
-                </span>
-                <span className={item.done ? "text-slate-400 line-through" : "text-slate-800"}>
+                </button>
+                <span className={item.done ? "text-[var(--dl-ink-3)] line-through" : ""}>
                   {getPackLabel(item)}
                 </span>
-              </button>
+              </div>
             ))
           ) : (
-            <p className="py-8 text-center text-xs text-slate-400">No packing items yet.</p>
+            <p className="py-8 text-center text-xs text-[var(--dl-ink-3)]">
+              No packing items yet.
+            </p>
           )}
         </div>
       </div>
@@ -821,61 +1189,188 @@ function TripCard({
   }
 
   return (
-    <div
+    <button
       onClick={() => setFlipped(true)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          setFlipped(true);
-        }
-      }}
-      className="group relative h-64 cursor-pointer overflow-hidden rounded-[24px] p-4 text-left text-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
-      style={{ background: bg }}
+      className="group relative h-[250px] w-full overflow-hidden rounded-[22px] text-left text-white shadow-md transition-transform duration-200 hover:-translate-y-1"
     >
-      <span className="rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-slate-700 shadow-xs">
+      {/* Illustrated SVG Scene matching screenshot */}
+      <PostcardScene scene={trip.scene} />
+
+      {/* Top-left place badge */}
+      <span className="absolute top-3.5 left-3.5 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-slate-800 shadow-xs">
         {trip.place}
       </span>
-      <span className="absolute top-4 right-4 rotate-6 rounded-sm border-2 border-dashed border-white bg-white/85 px-2 py-1.5 text-[10px] font-bold text-sky-700 shadow-xs">
-        {parsedDate
-          ? parsedDate.toLocaleDateString("en", { month: "short" }).toUpperCase()
-          : "TBD"}
+
+      {/* Top-right postage stamp */}
+      <span
+        className="absolute top-3.5 right-3.5 flex rotate-6 flex-col items-center justify-center rounded-[4px] border-[1.5px] border-dashed bg-white/90 px-2 py-1.5 text-[10px] leading-tight font-bold shadow-xs"
+        style={{ borderColor: stampColor, color: stampColor }}
+      >
+        <Plane className="mb-0.5 h-3 w-3" />
+        {monthLabel}
       </span>
-      {trip.scene === "beach" ? (
-        <span className="absolute top-20 left-7 text-4xl drop-shadow">☀</span>
-      ) : trip.scene === "city" ? (
-        <span className="absolute top-20 left-1/2 -translate-x-1/2 text-6xl text-white drop-shadow">
-          ♜
-        </span>
-      ) : (
-        <span className="absolute top-24 left-1/2 -translate-x-1/2 text-5xl drop-shadow">🏁</span>
-      )}
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/55 via-black/25 to-transparent p-4 pt-16">
-        <div>
-          <span className="dl-display block text-4xl leading-none">
-            {days}
-            <small className="ml-1 text-lg font-normal">days</small>
-          </span>
-          <span className="mt-1 block text-sm font-semibold">{trip.name}</span>
-          <span className="mt-0.5 block text-[10px] opacity-85">
-            {parsedDate
-              ? parsedDate.toLocaleDateString("en", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })
-              : trip.date}
-          </span>
+
+      {/* Bottom text overlay */}
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent p-4 pt-14">
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <span className="dl-display block text-[42px] leading-[0.95] font-normal">
+              {days}
+              <small className="ml-1 text-[16px] font-normal opacity-90">days</small>
+            </span>
+            <span className="mt-1 block text-[14px] font-semibold">{trip.name}</span>
+          </div>
+          <span className="text-[11px] font-medium opacity-85">{fullDate}</span>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-semibold backdrop-blur-xs transition group-hover:bg-white/30">
-          <RotateCw className="h-3 w-3" /> {packedCount}/{trip.list.length}
-        </span>
       </div>
-    </div>
+    </button>
   );
 }
 
+function PostcardScene({ scene }: { scene: Trip["scene"] }) {
+  if (scene === "beach") {
+    return (
+      <svg
+        viewBox="0 0 340 250"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="pcBeachSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f6b08a" />
+            <stop offset="55%" stopColor="#fde1c2" />
+            <stop offset="100%" stopColor="#fbe8d3" />
+          </linearGradient>
+          <linearGradient id="pcBeachSea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#72c7e6" />
+            <stop offset="100%" stopColor="#5ab2d8" />
+          </linearGradient>
+          <linearGradient id="pcBeachSand" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#e5c89f" />
+            <stop offset="100%" stopColor="#947f63" />
+          </linearGradient>
+        </defs>
+        <rect width="340" height="145" fill="url(#pcBeachSky)" />
+        <circle cx="290" cy="118" r="44" fill="#fff2b2" opacity="0.9" />
+        <rect y="142" width="340" height="48" fill="url(#pcBeachSea)" />
+        {/* Sailboat */}
+        <path d="M242 164 L242 140 L260 162 Z" fill="#ffffff" />
+        <path d="M230 165 L264 165 L258 172 L235 172 Z" fill="#e6f2fa" />
+        {/* Sand */}
+        <path d="M0 178 Q120 170 340 186 L340 250 L0 250 Z" fill="url(#pcBeachSand)" />
+        {/* Palm Tree */}
+        <path
+          d="M22 224 Q20 164 46 114"
+          fill="none"
+          stroke="#6b4b3e"
+          strokeWidth="9"
+          strokeLinecap="round"
+        />
+        <g fill="#2e8b57">
+          <path d="M46 114 Q12 104 -4 126 Q22 118 46 118 Z" />
+          <path d="M46 114 Q62 78 86 74 Q64 94 50 116 Z" />
+          <path d="M46 114 Q86 100 114 118 Q82 114 48 118 Z" />
+          <path d="M46 114 Q18 128 8 154 Q30 132 48 118 Z" />
+        </g>
+      </svg>
+    );
+  }
+
+  if (scene === "city") {
+    return (
+      <svg
+        viewBox="0 0 340 250"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="pcCitySky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f78ec4" />
+            <stop offset="65%" stopColor="#fad0e6" />
+            <stop offset="100%" stopColor="#fde6f1" />
+          </linearGradient>
+          <linearGradient id="pcCityLake" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#6a9ec4" />
+            <stop offset="100%" stopColor="#466985" />
+          </linearGradient>
+        </defs>
+        <rect width="340" height="175" fill="url(#pcCitySky)" />
+        <circle cx="44" cy="76" r="28" fill="#fff7b8" opacity="0.95" />
+        {/* Palace Silhouette */}
+        <g fill="#ffffff">
+          <rect x="112" y="114" width="218" height="62" rx="2" />
+          <path d="M132 114 Q132 82 154 82 Q176 82 176 114 Z" />
+          <path d="M262 114 Q262 82 284 82 Q306 82 306 114 Z" />
+          <path d="M188 114 Q188 94 218 94 Q248 94 248 114 Z" />
+        </g>
+        {/* Palace Arches */}
+        <g fill="#f0b6d1">
+          {[126, 152, 178, 204, 230, 256, 282, 306].map((x) => (
+            <path key={x} d={`M${x} 174 V146 Q${x + 6} 138 ${x + 12} 146 V174 Z`} />
+          ))}
+        </g>
+        {/* Lake & Reflection */}
+        <rect y="172" width="340" height="78" fill="url(#pcCityLake)" />
+        <rect x="122" y="182" width="196" height="4" rx="2" fill="#ffffff" opacity="0.25" />
+        <rect x="148" y="194" width="144" height="3" rx="1.5" fill="#ffffff" opacity="0.18" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 340 250"
+      preserveAspectRatio="xMidYMid slice"
+      className="absolute inset-0 h-full w-full"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="pcRaceSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#77dfb9" />
+          <stop offset="100%" stopColor="#cbf3df" />
+        </linearGradient>
+        <linearGradient id="pcRaceGrass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#8db179" />
+          <stop offset="100%" stopColor="#4e6a4a" />
+        </linearGradient>
+        <linearGradient id="pcRaceRoad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#dce2e6" />
+          <stop offset="100%" stopColor="#828e96" />
+        </linearGradient>
+      </defs>
+      <rect width="340" height="155" fill="url(#pcRaceSky)" />
+      <path d="M0 146 Q170 138 340 144 L340 250 L0 250 Z" fill="url(#pcRaceGrass)" />
+      {/* Perspective Track */}
+      <path d="M220 166 L260 166 L216 250 L118 250 Z" fill="url(#pcRaceRoad)" />
+      {/* Finish Gate */}
+      <rect x="198" y="102" width="4" height="66" fill="#23313f" />
+      <rect x="284" y="102" width="4" height="66" fill="#23313f" />
+      <rect x="192" y="96" width="102" height="22" rx="4" fill="#349482" />
+      <text
+        x="243"
+        y="111"
+        fontSize="11"
+        fontWeight="700"
+        letterSpacing="1.5"
+        textAnchor="middle"
+        fill="#ffffff"
+      >
+        FINISH
+      </text>
+      {/* Course Flags */}
+      <line x1="30" y1="126" x2="30" y2="160" stroke="#2d3748" strokeWidth="2" />
+      <path d="M30 126 L54 132 L30 138 Z" fill="#e53e3e" />
+      <line x1="330" y1="126" x2="330" y2="160" stroke="#2d3748" strokeWidth="2" />
+      <path d="M330 126 L340 132 L330 138 Z" fill="#3182ce" />
+    </svg>
+  );
+}
+
+/* ============================================================================
+ * WeekPanel & EmptyPlans
+ * ========================================================================== */
 function WeekPanel({
   goals,
   onToggleMilestone,
@@ -889,37 +1384,36 @@ function WeekPanel({
   });
 
   return (
-    <section className="dl-card border border-slate-200/80 p-6 shadow-sm">
+    <section className="dl-card p-6">
       <h2 className="dl-display text-2xl">This week</h2>
       <p className="mt-1 text-sm text-[var(--dl-ink-2)]">
-        The next open milestone from each active goal.
+        A few small steps make the bigger plans move.
       </p>
-
       {nextSteps.length ? (
-        <div className="mt-5 divide-y divide-slate-100">
+        <div className="mt-5 divide-y" style={{ borderColor: "var(--dl-line)" }}>
           {nextSteps.map(({ goal, milestone }) => (
-            <button
+            <div
               key={milestone.id}
               onClick={() => onToggleMilestone(goal.id, milestone.id)}
-              className="group flex w-full items-center gap-3.5 rounded-xl px-2 py-3 text-left transition hover:bg-slate-50"
+              className="flex cursor-pointer items-center gap-3 py-3"
+              style={{ borderColor: "var(--dl-line)" }}
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white transition group-hover:border-emerald-500" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-slate-900">{milestone.title}</span>
-                <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] text-[var(--dl-ink-3)]">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ background: toneInk(goal.tone) }}
-                  />
-                  {goal.name}
-                </span>
-              </span>
-            </button>
+              <button
+                type="button"
+                className="dl-check rounded-full"
+                data-on="false"
+                aria-label="Mark done"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-semibold">{milestone.title}</p>
+                <p className="text-[12px] text-[var(--dl-ink-3)]">{goal.name}</p>
+              </div>
+            </div>
           ))}
         </div>
       ) : (
-        <p className="mt-6 rounded-2xl bg-[var(--dl-surface-2)] p-5 text-sm text-[var(--dl-ink-3)]">
-          All milestones are complete—add new steps or goals to queue up this week.
+        <p className="mt-8 rounded-2xl bg-[var(--dl-surface-2)] p-5 text-sm text-[var(--dl-ink-3)]">
+          No plan items this week yet.
         </p>
       )}
     </section>
@@ -930,7 +1424,8 @@ function EmptyPlans({ onAdd, label }: { onAdd: () => void; label: string }) {
   return (
     <button
       onClick={onAdd}
-      className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-6 text-sm font-semibold text-[var(--dl-primary)] transition hover:border-violet-400 hover:bg-violet-50/40"
+      className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed p-5 text-sm font-semibold text-[var(--dl-primary)]"
+      style={{ borderColor: "var(--dl-line)" }}
     >
       <Plus className="h-4 w-4" /> {label}
       <ChevronRight className="h-4 w-4" />

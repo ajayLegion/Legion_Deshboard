@@ -57,6 +57,9 @@ export default function PlansPage() {
   const [addingGoal, setAddingGoal] = useState(false);
   const [newGoalName, setNewGoalName] = useState("");
   const [newGoalWhy, setNewGoalWhy] = useState("");
+  const [newGoalFirstStep, setNewGoalFirstStep] = useState("");
+  const [newGoalTarget, setNewGoalTarget] = useState("");
+  const [newGoalPace, setNewGoalPace] = useState("");
   const [goalSheetOpen, setGoalSheetOpen] = useState(false);
 
   const targetYear = new Date().getFullYear() + 1;
@@ -100,12 +103,18 @@ export default function PlansPage() {
       short: name.split(/\s+/).slice(0, 2).join(" "),
       tone,
       why: newGoalWhy.trim(),
-      milestones: [{ id: uid(), title: "First step", done: false }],
+      firstStep: newGoalFirstStep.trim(),
+      due: newGoalTarget || undefined,
+      pace: newGoalPace.trim(),
+      milestones: [{ id: uid(), title: newGoalFirstStep.trim() || "First step", done: false }],
     };
     plansStore.update((current) => ({ ...current, goals: [...current.goals, goal] }));
     setSelectedId(goal.id);
     setNewGoalName("");
     setNewGoalWhy("");
+    setNewGoalFirstStep("");
+    setNewGoalTarget("");
+    setNewGoalPace("");
     setAddingGoal(false);
     setTab("goals");
     setGoalSheetOpen(true);
@@ -334,7 +343,10 @@ export default function PlansPage() {
                     );
                   })}
                   <button
-                    onClick={() => setAddingGoal((v) => !v)}
+                    onClick={() => {
+                      setAddingGoal((value) => !value);
+                      setGoalSheetOpen(false);
+                    }}
                     className="dl-chip h-7 gap-1 px-3"
                     style={{
                       background: "var(--dl-surface)",
@@ -346,45 +358,6 @@ export default function PlansPage() {
                     {addingGoal ? "Cancel" : "New goal"}
                   </button>
                 </div>
-
-                {/* Inline New Goal Form */}
-                {addingGoal && (
-                  <form
-                    onSubmit={createGoal}
-                    className="mt-4 space-y-2 rounded-2xl border p-3"
-                    style={{
-                      borderColor: "var(--dl-line)",
-                      background: "var(--dl-surface-2)",
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={newGoalName}
-                      onChange={(e) => setNewGoalName(e.target.value)}
-                      placeholder="Goal title (e.g. Run a half marathon)"
-                      autoFocus
-                      className="w-full rounded-xl border bg-white px-3 py-2 text-[13px] outline-none"
-                      style={{ borderColor: "var(--dl-line)" }}
-                    />
-                    <input
-                      type="text"
-                      value={newGoalWhy}
-                      onChange={(e) => setNewGoalWhy(e.target.value)}
-                      placeholder="Why? (optional)"
-                      className="w-full rounded-xl border bg-white px-3 py-2 text-[13px] outline-none"
-                      style={{ borderColor: "var(--dl-line)" }}
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        type="submit"
-                        disabled={!newGoalName.trim()}
-                        className="dl-btn dl-btn-primary h-8 px-3 text-[12.5px] disabled:opacity-40"
-                      >
-                        Save goal
-                      </button>
-                    </div>
-                  </form>
-                )}
 
                 {/* Selected Goal Details */}
                 {selected ? (
@@ -580,6 +553,29 @@ export default function PlansPage() {
           onDelete={() => deleteGoal(selected.id)}
         />
       )}
+      {tab === "goals" && addingGoal && (
+        <NewGoalSideCard
+          name={newGoalName}
+          why={newGoalWhy}
+          firstStep={newGoalFirstStep}
+          target={newGoalTarget}
+          pace={newGoalPace}
+          onNameChange={setNewGoalName}
+          onWhyChange={setNewGoalWhy}
+          onFirstStepChange={setNewGoalFirstStep}
+          onTargetChange={setNewGoalTarget}
+          onPaceChange={setNewGoalPace}
+          onSubmit={createGoal}
+          onClose={() => {
+            setAddingGoal(false);
+            setNewGoalName("");
+            setNewGoalWhy("");
+            setNewGoalFirstStep("");
+            setNewGoalTarget("");
+            setNewGoalPace("");
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -684,6 +680,71 @@ function GoalSideCard({
             <label className="block"><span className="dl-eyebrow">Notes</span><textarea value={goal.notes ?? ""} onChange={(event) => onPatch({ notes: event.target.value })} placeholder="Add notes for this goal..." className="dl-input mt-1.5 min-h-24 w-full resize-y py-2.5" /></label>
             <button onClick={onDelete} className="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:text-rose-700"><Trash2 className="h-4 w-4" /> Delete goal</button>
           </div>
+        </motion.aside>
+      </motion.div>
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
+function NewGoalSideCard({
+  name,
+  why,
+  firstStep,
+  target,
+  pace,
+  onNameChange,
+  onWhyChange,
+  onFirstStepChange,
+  onTargetChange,
+  onPaceChange,
+  onSubmit,
+  onClose,
+}: {
+  name: string;
+  why: string;
+  firstStep: string;
+  target: string;
+  pace: string;
+  onNameChange: (value: string) => void;
+  onWhyChange: (value: string) => void;
+  onFirstStepChange: (value: string) => void;
+  onTargetChange: (value: string) => void;
+  onPaceChange: (value: string) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <AnimatePresence>
+      <motion.div className="fixed inset-0 z-[70] flex justify-end bg-[#0e1530]/40 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+        <motion.aside role="dialog" aria-modal="true" aria-label="Create a goal" initial={{ x: 36, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 36, opacity: 0 }} transition={{ type: "spring", stiffness: 360, damping: 34 }} onClick={(event) => event.stopPropagation()} className="dl-scroll flex h-full w-full max-w-[480px] flex-col overflow-y-auto bg-white shadow-2xl sm:m-3 sm:h-[calc(100%-24px)] sm:rounded-[28px]">
+          <header className="flex items-start justify-between gap-3 border-b px-5 py-4 sm:px-6" style={{ borderColor: "var(--dl-line)" }}>
+            <div><p className="dl-eyebrow">Plans</p><h2 className="dl-display mt-1 text-[28px]">New goal</h2><p className="mt-1 text-xs text-[var(--dl-ink-3)]">Start with one small step. You can add more milestones later.</p></div>
+            <button onClick={onClose} aria-label="Close new goal" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--dl-surface-2)] hover:bg-slate-200"><X className="h-4 w-4" /></button>
+          </header>
+          <form onSubmit={onSubmit} className="space-y-5 p-5 sm:p-6">
+            <label className="block"><span className="dl-eyebrow">Goal</span><input autoFocus required value={name} onChange={(event) => onNameChange(event.target.value)} placeholder="What do you want to achieve?" className="dl-input mt-1.5 h-11 w-full" /></label>
+            <label className="block"><span className="dl-eyebrow">Why</span><input value={why} onChange={(event) => onWhyChange(event.target.value)} placeholder="Why does this matter to you?" className="dl-input mt-1.5 h-10 w-full" /></label>
+            <label className="block"><span className="dl-eyebrow">First small step</span><input value={firstStep} onChange={(event) => onFirstStepChange(event.target.value)} placeholder="A first action you can take" className="dl-input mt-1.5 h-10 w-full" /></label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block"><span className="dl-eyebrow">Target</span><input type="date" value={target} onChange={(event) => onTargetChange(event.target.value)} className="dl-input mt-1.5 h-10 w-full min-w-0 px-2" /></label>
+              <label className="block"><span className="dl-eyebrow">Pace</span><input value={pace} onChange={(event) => onPaceChange(event.target.value)} placeholder="— per milestone" className="dl-input mt-1.5 h-10 w-full min-w-0" /></label>
+            </div>
+            <div className="flex justify-end gap-2 border-t pt-4" style={{ borderColor: "var(--dl-line)" }}>
+              <button type="button" onClick={onClose} className="dl-btn dl-btn-ghost h-10 px-4 text-xs">Cancel</button>
+              <button type="submit" disabled={!name.trim()} className="dl-btn dl-btn-primary h-10 px-4 text-xs disabled:opacity-40">Create goal</button>
+            </div>
+          </form>
         </motion.aside>
       </motion.div>
     </AnimatePresence>,

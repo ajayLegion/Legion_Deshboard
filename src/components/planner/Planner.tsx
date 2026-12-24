@@ -166,7 +166,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
                 <RiseText text={`${hello},`} delay={0.1} />
                 <br />
                 <span className="italic opacity-95">
-                  {s.name || "Your day"}
+                  {s.name || "Legion"}
                 </span>
               </h1>
               <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="mt-3 max-w-[420px] text-[14.5px] leading-snug text-white/85">

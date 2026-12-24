@@ -59,7 +59,18 @@ export function createStore<T>(key: string, seed: T) {
 
   const reset = () => update(() => seed);
 
-  return { use, update, get, reset, subscribe, key };
+  const clear = () => {
+    load();
+    state = seed;
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* storage blocked: still clear this visit */
+    }
+    listeners.forEach((l) => l());
+  };
+
+  return { use, update, get, reset, clear, subscribe, key };
 }
 
 /** Every store registers here so all planner data can be cleared together. */

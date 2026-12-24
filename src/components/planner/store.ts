@@ -110,6 +110,17 @@ export function resetDay() {
   update(() => SEED);
 }
 
+export function clearDay() {
+  load();
+  state = SEED;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* storage blocked: still clear this visit */
+  }
+  listeners.forEach((l) => l());
+}
+
 export function subscribeDay(l: () => void) {
   return subscribe(l);
 }

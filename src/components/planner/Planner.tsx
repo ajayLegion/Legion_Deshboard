@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, CalendarDays, Cloud, CloudRain, CloudSnow, HeartPulse, House, Moon, MoonStar, Mountain, NotebookPen, PenLine, Plus, RotateCcw, Search, Sun, Sunrise, Sunset, SunMoon, Sparkles, Users, Wallet, X, Check, Droplets, Footprints, Target, BookMarked, Receipt, CalendarClock, Plane, Flower2 } from "lucide-react";
+import { BookOpen, CalendarDays, Cloud, CloudRain, CloudSnow, Database, HeartPulse, House, Moon, MoonStar, Mountain, NotebookPen, PenLine, Plus, Search, Sun, Sunrise, Sunset, SunMoon, Sparkles, Users, Wallet, X, Check, Droplets, Footprints, Target, BookMarked, Receipt, CalendarClock, Plane, Flower2 } from "lucide-react";
 import CalendarPage from "./CalendarPage";
 import MoneyPage from "./MoneyPage";
 import HealthPage from "./HealthPage";
 import JournalPage from "./JournalPage";
+import DataPage from "./DataPage";
 import DayDial from "./DayDial";
 import CommandBar, { type Command } from "./CommandBar";
 import LifeRow, { sip } from "./LifeRow";
@@ -16,8 +17,7 @@ import { CURRENCY, moneyStore, recordSpend, spentToday } from "./data/money";
 import { journalStore, journalSummary } from "./data/journal";
 import CloseDay, { type DayStat } from "./CloseDay";
 import { CountUp, RiseText, Ticker, burst, trail } from "./motion";
-import { fmt, resetDay, useDay, type DayState } from "./store";
-import { RESETTERS } from "./kv";
+import { fmt, useDay, type DayState } from "./store";
 import { toggleTheme, useTheme } from "./theme";
 import WeeklyReview, { weeklyReview } from "./WeeklyReview";
 import DayScene, { DAY_END, DAY_START, PHASE_HOUR, phaseFor, type Phase, type Weather } from "./DayScene";
@@ -32,7 +32,7 @@ import { calendarStore } from "./data/calendar";
 import { moneySummary, money as moneyFmt } from "./data/money";
 // import { booksRead, librarySummary } from "./data/library";
 
-export type View = "today" | "calendar" | "plans" | "health" | "money" | "family" | "library" | "journal";
+export type View = "today" | "calendar" | "plans" | "health" | "money" | "family" | "library" | "journal" | "data";
 
 const NAV: { id: View; label: string; Icon: typeof House }[] = [
   { id: "today", label: "Today", Icon: House },
@@ -43,6 +43,7 @@ const NAV: { id: View; label: string; Icon: typeof House }[] = [
   // { id: "family", label: "Family", Icon: Users },
   // { id: "library", label: "Library", Icon: BookOpen },
   { id: "journal", label: "Journal", Icon: PenLine },
+  { id: "data", label: "Page data", Icon: Database },
 ];
 
 const PHASES: { id: Phase; Icon: typeof Sun; label: string }[] = [
@@ -276,6 +277,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
 }
 
 function SectionPage({ view, s, now }: { view: View; s: DayState; now: Date }) {
+  if (view === "data") return <DataPage />;
   if (view === "calendar") return <CalendarPage now={now} />;
   if (view === "money") return <MoneyPage now={now} />;
   if (view === "health") return <HealthPage />;
@@ -469,9 +471,6 @@ export default function Planner() {
           <div className="flex-1" />
           <button onClick={toggleTheme} title={dark ? "Light mode" : "Dark mode"} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} className="flex h-11 w-11 items-center justify-center rounded-2xl text-[var(--dl-ink-3)] hover:bg-[var(--dl-surface-2)]">
             {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-          </button>
-          <button onClick={() => { resetDay(); RESETTERS.forEach((r) => r()); }} title="Clear all planner data" aria-label="Clear all planner data" className="flex h-11 w-11 items-center justify-center rounded-2xl text-[var(--dl-ink-3)] hover:bg-[var(--dl-surface-2)]">
-            <RotateCcw className="h-[18px] w-[18px]" />
           </button>
           <div className="relative mt-1" title={`${ready}% of today's list ticked`}>
             <svg width="44" height="44" className="-rotate-90" aria-hidden>

@@ -38,7 +38,6 @@ const useOpen = () =>
 const STEPS = ["Numbers", "Habits", "Highlights", "Goals", "Next week"];
 const WORDS = ["Calm", "Bold", "Steady", "Focus", "Play", "Rest", "Brave"];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const FOCUS_HIST = [3.5, 4.2, 2.1, 5.0, 3.0, 1.5, 0.5];
 
 export default function WeeklyReview() {
   const open = useOpen();
@@ -78,9 +77,9 @@ export default function WeeklyReview() {
 
   const stats = useMemo(() => {
     if (!day) return null;
-    const tasksDone = day.tasks.filter((t) => t.done).length + dow * 3;
-    const tasksAll = day.tasks.length + dow * 4;
-    const focus = FOCUS_HIST.slice(0, dow).reduce((a, b) => a + b, 0) + (day.focus.done * day.focus.length) / 60;
+    const tasksDone = day.tasks.filter((t) => t.done).length;
+    const tasksAll = day.tasks.length;
+    const focus = (day.focus.done * day.focus.length) / 60;
     const ticks = day.habits.reduce((n, h) => n + h.week.slice(0, dow + 1).filter(Boolean).length, 0);
     const habitPct = Math.round((ticks / Math.max(1, day.habits.length * (dow + 1))) * 100);
     const steps = health.steps.week.slice(0, dow + 1);
@@ -124,7 +123,7 @@ export default function WeeklyReview() {
     // 1 numbers
     <div key="n" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {[
-        { icon: Check, tone: "violet" as const, k: "Tasks done", v: <><CountUp value={stats.tasksDone} />/{stats.tasksAll}</>, sub: `${Math.round((stats.tasksDone / stats.tasksAll) * 100)}% of the list` },
+        { icon: Check, tone: "violet" as const, k: "Tasks done", v: <><CountUp value={stats.tasksDone} />/{stats.tasksAll}</>, sub: `${Math.round((stats.tasksDone / Math.max(1, stats.tasksAll)) * 100)}% of the list` },
         { icon: Timer, tone: "green" as const, k: "Focus", v: <><CountUp value={stats.focus} decimals={1} />h</>, sub: last ? `${stats.focus >= last.stats.focus ? "▲" : "▼"} vs ${last.stats.focus}h last week` : "deep work" },
         { icon: Flame, tone: "coral" as const, k: "Habits kept", v: <><CountUp value={stats.habitPct} />%</>, sub: last ? `${stats.habitPct >= last.stats.habits ? "▲" : "▼"} vs ${last.stats.habits}% last week` : "of ticks" },
         { icon: Footprints, tone: "sky" as const, k: "Steps a day", v: <CountUp value={stats.stepsAvg} />, sub: `goal ${health.steps.goal.toLocaleString()}` },

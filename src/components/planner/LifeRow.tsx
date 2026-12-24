@@ -4,8 +4,8 @@ import { motion } from "framer-motion";
 import { BookOpen, Cake, Droplet, Footprints, Plane, Plus, Wallet } from "lucide-react";
 import { CountUp, burst, stagger } from "./motion";
 import { TONE } from "./store";
-import { healthStore, healthSummary } from "./data/health";
-import { libraryStore, librarySummary, readPages, hasCover } from "./data/library";
+import { healthStore, healthSummary, waterGoal } from "./data/health";
+// import { libraryStore, librarySummary, readPages, hasCover } from "./data/library";
 import { CURRENCY, moneyStore, moneySummary } from "./data/money";
 import { plansStore, plansSummary } from "./data/plans";
 import { familyStore, familySummary } from "./data/family";
@@ -14,7 +14,7 @@ type Go = (v: "health" | "library" | "money" | "plans" | "family") => void;
 
 export function sip() {
   const d = new Date();
-  healthStore.update((s) => ({ ...s, water: { ...s.water, glasses: Math.min(s.water.goal + 4, s.water.glasses + 1), last: d.getHours() * 60 + d.getMinutes() } }));
+  healthStore.update((s) => ({ ...s, water: { ...s.water, goal: waterGoal(s.water), glasses: Math.min(waterGoal(s.water) + 4, s.water.glasses + 1), last: d.getHours() * 60 + d.getMinutes() } }));
 }
 
 function SmallAction({ tone, onClick, label, children }: { tone: keyof typeof TONE; onClick: (e: React.MouseEvent) => void; label: string; children: React.ReactNode }) {
@@ -98,21 +98,21 @@ function Tile({
 /** Five small tiles that pull today's numbers from the other pages. */
 export default function LifeRow({ go }: { go: Go }) {
   const hs = healthStore.use();
-  const ls = libraryStore.use();
+  // const ls = libraryStore.use();
   const ms = moneyStore.use();
   const ps = plansStore.use();
   const fs = familyStore.use();
-  if (!hs || !ls || !ms || !ps || !fs) return null;
+  if (!hs || !ms || !ps || !fs) return null;
   const h = healthSummary(hs);
-  const l = librarySummary(ls);
+  // const l = librarySummary(ls);
   const m = moneySummary(ms);
   const p = plansSummary(ps);
   const f = familySummary(fs);
   const left = Math.round(m.leftToday);
 
   const spent = Math.max(0, m.dailyBudget - m.leftToday);
-  const book = l.current;
-  const cover = book && hasCover(book.id) ? `${"https://smartduke.studio/demo/day-planner"}/covers/${book.id}.webp` : null;
+  // const book = l.current;
+  // const cover = book && hasCover(book.id) ? `${"https://smartduke.studio/demo/day-planner"}/covers/${book.id}.webp` : null;
 
   return (
     <div className="@container"><motion.div variants={stagger.parent} initial="hidden" animate="show" className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-5 @4xl:grid-cols-5">
@@ -147,12 +147,12 @@ export default function LifeRow({ go }: { go: Go }) {
         tone="green"
         title="Steps"
         value={<CountUp value={h.steps} />}
-        unit={`/ ${(h.stepGoal / 1000).toFixed(0)}k`}
+        unit={`/ ${(h.stepGoal / 1000).toFixed(1)}k`}
         sub={h.steps >= h.stepGoal ? "Goal reached" : `${(h.stepGoal - h.steps).toLocaleString()} to your ${h.stepGoal.toLocaleString()} goal`}
         pct={h.steps / h.stepGoal}
       />
 
-      <Tile
+      {/* <Tile
         onOpen={() => go("library")}
         label="Reading, open Library"
         icon={
@@ -183,7 +183,7 @@ export default function LifeRow({ go }: { go: Go }) {
         unit={book ? `p. ${book.page}/${book.pages}` : ""}
         sub={book ? book.title : "Pick your next book"}
         pct={book ? book.page / book.pages : 0}
-      />
+      /> */}
 
       <Tile
         onOpen={() => go("money")}
@@ -204,7 +204,7 @@ export default function LifeRow({ go }: { go: Go }) {
       />
 
       <Tile
-        onOpen={() => go(p.nextTrip ? "plans" : "family")}
+        onOpen={() => go(p.nextTrip ? "plans": "plans")}
         label="Coming up, open Plans"
         className="col-span-2 @xl:col-span-2 @4xl:col-span-1"
         icon={<Plane className="h-4 w-4" />}

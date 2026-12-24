@@ -28,7 +28,7 @@ const TYPES: { id: CaptureType; label: string; Icon: LucideIcon }[] = [
   { id: "expense", label: "Expense", Icon: Wallet },
   { id: "note", label: "Note", Icon: NotebookPen },
   { id: "health", label: "Health", Icon: HeartPulse },
-  { id: "reading", label: "Reading", Icon: BookOpen },
+  // { id: "reading", label: "Reading", Icon: BookOpen },
   { id: "goal", label: "Goal", Icon: Target },
   { id: "mood", label: "Mood", Icon: Smile },
 ];

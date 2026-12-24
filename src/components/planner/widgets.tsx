@@ -836,8 +836,7 @@ function MoodWeek({ today }: { today?: number }) {
 
 export function WeekCard({ s, day, date }: { s: DayState; day: number; date: Date }) {
   const [hover, setHover] = useState<number | null>(null);
-  // Past days are demo history; today is live.
-  const hours = [3.5, 4.2, 2.1, 5.0, 3.0, 1.5, 0.5].map((v, i) => (i === day ? (s.focus.done * s.focus.length) / 60 : i < day ? v : 0));
+  const hours = Array.from({ length: 7 }, (_, i) => i === day ? (s.focus.done * s.focus.length) / 60 : 0);
   const max = 6;
   const monday = new Date(date);
   monday.setDate(date.getDate() - day);

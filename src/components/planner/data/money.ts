@@ -4,7 +4,7 @@ import { registerStore } from "../kv";
 import type { Tone } from "../store";
 
 /** Change this to your currency symbol. */
-export const CURRENCY = "$";
+export const CURRENCY = "₹";
 export const money = (n: number, dp = 0) => `${n < 0 ? "-" : ""}${CURRENCY}${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
 
 export type Cat = "food" | "transport" | "fun" | "home" | "health" | "shopping";

@@ -15,7 +15,7 @@ import { fmt, update as updateDay, uid, type Tone } from "./store";
 import { calendarStore, iso, type Kind } from "./data/calendar";
 import { CURRENCY, recordSpend, type Cat } from "./data/money";
 import { readPages } from "./data/library";
-import { healthStore } from "./data/health";
+import { healthStore, waterGoal } from "./data/health";
 import { plansStore } from "./data/plans";
 import { familyStore } from "./data/family";
 
@@ -175,23 +175,23 @@ export function route(raw: string, force: CaptureType = "auto", now = new Date()
     };
   }
 
-  // ── Reading ────────────────────────────────────────────────────────
-  const pages = text.match(/\b(\d+)\s*(?:pages?|pp)\b/i);
-  if (force === "reading" || (auto && pages && /\b(read|pages?)\b/i.test(text))) {
-    const n = Number(pages?.[1] ?? text.match(/\d+/)?.[0] ?? 10);
-    return {
-      type: "reading",
-      title: `Read ${n} pages`,
-      page: "library",
-      dest: "Library · reading log",
-      detail: "Moves your bookmark and ticks Read at 20",
-      tone: "violet",
-      commit: () => {
-        readPages(n);
-        return `${n} pages logged in Library`;
-      },
-    };
-  }
+  // // ── Reading ────────────────────────────────────────────────────────
+  // const pages = text.match(/\b(\d+)\s*(?:pages?|pp)\b/i);
+  // if (force === "reading" || (auto && pages && /\b(read|pages?)\b/i.test(text))) {
+  //   const n = Number(pages?.[1] ?? text.match(/\d+/)?.[0] ?? 10);
+  //   return {
+  //     type: "reading",
+  //     title: `Read ${n} pages`,
+  //     page: "library",
+  //     dest: "Library · reading log",
+  //     detail: "Moves your bookmark and ticks Read at 20",
+  //     tone: "violet",
+  //     commit: () => {
+  //       readPages(n);
+  //       return `${n} pages logged in Library`;
+  //     },
+  //   };
+  // }
 
   // ── Water ──────────────────────────────────────────────────────────
   const water = text.match(/\b(\d+)?\s*(?:glass(?:es)?|cups?)\s*(?:of\s+)?water\b|\b(?:drank|drink)\s+water\b|^water$/i);
@@ -205,7 +205,10 @@ export function route(raw: string, force: CaptureType = "auto", now = new Date()
       detail: "Updates the water tile and the Water habit",
       tone: "sky",
       commit: () => {
-        healthStore.update((s) => ({ ...s, water: { ...s.water, glasses: Math.min(s.water.goal + 6, s.water.glasses + n), last: now.getHours() * 60 + now.getMinutes() } }));
+        healthStore.update((s) => {
+          const goal = waterGoal(s.water);
+          return { ...s, water: { ...s.water, goal, glasses: Math.min(goal + 6, s.water.glasses + n), last: now.getHours() * 60 + now.getMinutes() } };
+        });
         return `${n} ${n === 1 ? "glass" : "glasses"} logged in Health`;
       },
     };

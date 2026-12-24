@@ -42,10 +42,10 @@ export const PLATE_GOAL = { veg: 3, protein: 2, grains: 2, fruit: 2 };
 
 export const SEED: HealthState = {
   v: 1,
-  water: { glasses: 0, goal: 0, last: 0 },
+  water: { glasses: 0, goal: 8, last: 0 },
   workout: { name: "", exercises: [] },
   trainedThisWeek: {},
-  steps: { today: 0, goal: 0, week: [] },
+  steps: { today: 0, goal: 10000, week: [] },
   sleep: { bed: 0, wake: 0, nights: [] },
   plate: { veg: 0, protein: 0, grains: 0, fruit: 0 },
   meals: [], bought: [],
@@ -53,12 +53,17 @@ export const SEED: HealthState = {
 
 export const healthStore = registerStore<HealthState>("planner_health_v2", SEED);
 
+/** Old or partially saved records can contain a zero water goal. */
+export function waterGoal(water: HealthState["water"]) {
+  return Number.isFinite(water.goal) && water.goal > 0 ? water.goal : SEED.water.goal;
+}
+
 export function healthSummary(s: HealthState) {
   const workoutTotal = s.workout.exercises.reduce((n, e) => n + e.sets, 0);
   const workoutDone = s.workout.exercises.reduce((n, e) => n + Math.min(e.done, e.sets), 0);
   return {
     glasses: s.water.glasses,
-    glassGoal: s.water.goal,
+    glassGoal: waterGoal(s.water),
     steps: s.steps.today,
     stepGoal: s.steps.goal,
     sleepHours: sleepHours(s.sleep.bed, s.sleep.wake),

@@ -16,8 +16,8 @@
  * Journal, so they need no syncing.
  */
 import { getDay, update as updateDay, uid } from "./store";
-import { healthStore } from "./data/health";
-import { libraryStore } from "./data/library";
+import { healthStore, waterGoal } from "./data/health";
+// import { libraryStore } from "./data/library";
 import { moneyStore } from "./data/money";
 import { plansStore } from "./data/plans";
 import { journalStore } from "./data/journal";
@@ -29,13 +29,13 @@ const READ_GOAL = 20;
 /** Which habits a source has completed today. */
 function earned(): Record<string, boolean> {
   const h = healthStore.get();
-  const lib = libraryStore.get();
+  // const lib = libraryStore.get();
   const j = journalStore.get();
   const key = iso(new Date());
   const ex = h.workout.exercises;
   return {
-    h1: h.water.glasses >= h.water.goal,
-    h2: (lib.pagesLog[lib.pagesLog.length - 1] ?? 0) >= READ_GOAL,
+    h1: h.water.glasses >= waterGoal(h.water),
+    // h2: (lib.pagesLog[lib.pagesLog.length - 1] ?? 0) >= READ_GOAL,
     h3: (ex.length > 0 && ex.every((e) => e.done >= e.sets)) || h.steps.today >= h.steps.goal,
     h5: (j.days[key]?.grat?.filter(Boolean).length ?? 0) > 0 || j.entries.some((e) => e.date === key),
   };
@@ -104,6 +104,6 @@ export function startLinks() {
       busy = false;
     }
   };
-  [healthStore, libraryStore, moneyStore, journalStore, plansStore, familyStore].forEach((s) => s.subscribe(run));
+  [healthStore, moneyStore, journalStore, plansStore, familyStore].forEach((s) => s.subscribe(run));
   run();
 }

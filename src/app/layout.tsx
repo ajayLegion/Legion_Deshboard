@@ -8,8 +8,8 @@ const sans = Geist({ variable: "--font-dl", subsets: ["latin"], display: "swap" 
 const serif = Instrument_Serif({ variable: "--font-dl-display", subsets: ["latin"], weight: "400", style: ["normal", "italic"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Day Planner — your day on one calm screen",
-  description: "A personal day planner: timeline, top three, focus timer, habits and notes.",
+  title: "Legion Dashboard",
+  description: ".",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
   ChevronRight,
   ClipboardCheck,
+  GripVertical,
   Maximize2,
   Mountain,
   Plane,
   Plus,
   RotateCw,
   Target,
+  Trash2,
   X,
 } from "lucide-react";
 import { TONE, uid } from "./store";
@@ -27,6 +31,14 @@ const progress = (goal: Goal) =>
 const percent = (goal: Goal) => Math.round(progress(goal) * 100);
 const tripDays = (trip: Trip) => Math.max(0, daysUntil(trip.date));
 const toneInk = (tone: Goal["tone"]) => TONE[tone]?.ink ?? TONE.violet.ink;
+const GOAL_HABITS = [
+  ["water", "Water"],
+  ["read", "Read"],
+  ["move", "Move"],
+  ["breathe", "Breathe"],
+  ["journal", "Journal"],
+  ["sleep", "Sleep by 11"],
+] as const;
 
 const parseTripDate = (raw: string) => {
   const date = new Date(raw.includes("T") ? raw : `${raw}T12:00:00`);
@@ -45,8 +57,7 @@ export default function PlansPage() {
   const [addingGoal, setAddingGoal] = useState(false);
   const [newGoalName, setNewGoalName] = useState("");
   const [newGoalWhy, setNewGoalWhy] = useState("");
-  const [addingStep, setAddingStep] = useState(false);
-  const [newStep, setNewStep] = useState("");
+  const [goalSheetOpen, setGoalSheetOpen] = useState(false);
 
   const targetYear = new Date().getFullYear() + 1;
   const selected = state.goals.find((goal) => goal.id === selectedId) ?? state.goals[0];
@@ -97,22 +108,53 @@ export default function PlansPage() {
     setNewGoalWhy("");
     setAddingGoal(false);
     setTab("goals");
+    setGoalSheetOpen(true);
   };
 
-  const addMilestone = (e: FormEvent) => {
-    e.preventDefault();
-    const title = newStep.trim();
-    if (!title || !selected) return;
+  const addMilestone = (goalId: string, title: string) => {
     plansStore.update((current) => ({
       ...current,
-      goals: current.goals.map((goal) =>
-        goal.id === selected.id
-          ? { ...goal, milestones: [...goal.milestones, { id: uid(), title, done: false }] }
-          : goal,
-      ),
+      goals: current.goals.map((goal) => goal.id === goalId
+        ? { ...goal, milestones: [...goal.milestones, { id: uid(), title, done: false }] }
+        : goal),
     }));
-    setNewStep("");
-    setAddingStep(false);
+  };
+
+  const patchGoal = (goalId: string, patch: Partial<Goal>) =>
+    plansStore.update((current) => ({
+      ...current,
+      goals: current.goals.map((goal) => goal.id === goalId ? { ...goal, ...patch } : goal),
+    }));
+
+  const reorderMilestones = (goalId: string, fromId: string, toId: string) => {
+    if (!fromId || fromId === toId) return;
+    plansStore.update((current) => ({
+      ...current,
+      goals: current.goals.map((goal) => {
+        if (goal.id !== goalId) return goal;
+        const milestones = [...goal.milestones];
+        const from = milestones.findIndex((item) => item.id === fromId);
+        const to = milestones.findIndex((item) => item.id === toId);
+        if (from < 0 || to < 0) return goal;
+        const [moved] = milestones.splice(from, 1);
+        milestones.splice(to, 0, moved);
+        return { ...goal, milestones };
+      }),
+    }));
+  };
+
+  const deleteGoal = (goalId: string) => {
+    const remaining = state.goals.filter((goal) => goal.id !== goalId);
+    plansStore.update((current) => ({ ...current, goals: current.goals.filter((goal) => goal.id !== goalId) }));
+    setSelectedId(remaining[0]?.id ?? "");
+    setGoalSheetOpen(false);
+  };
+
+  const toggleGoalHabit = (goalId: string, habitId: string) => {
+    const goal = state.goals.find((item) => item.id === goalId);
+    if (!goal) return;
+    const habits = goal.habits ?? [];
+    patchGoal(goalId, { habits: habits.includes(habitId) ? habits.filter((id) => id !== habitId) : [...habits, habitId] });
   };
 
   const togglePackingItem = (tripId: string, itemIndex: number) =>
@@ -346,85 +388,14 @@ export default function PlansPage() {
 
                 {/* Selected Goal Details */}
                 {selected ? (
-                  <div>
-                    <div className="mt-5 flex items-start justify-between gap-3">
-                      <p className="dl-display text-[26px] leading-tight">{selected.name}</p>
-                      <button
-                        onClick={() => setAddingStep((v) => !v)}
-                        className="dl-btn dl-btn-ghost h-8 shrink-0 px-3 text-[12.5px]"
-                      >
-                        <Maximize2 className="h-3.5 w-3.5" /> {addingStep ? "Done" : "Open"}
-                      </button>
+                  <div className="mt-5 rounded-2xl bg-[var(--dl-surface-2)] p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="dl-display truncate text-[22px] leading-tight">{selected.name}</p>
+                        <p className="mt-1 text-xs text-[var(--dl-ink-3)]">{percent(selected)}% · {selected.milestones.find((item) => !item.done)?.title ?? "All steps complete"}</p>
+                      </div>
+                      <button onClick={() => setGoalSheetOpen(true)} className="dl-btn dl-btn-ghost h-8 shrink-0 px-3 text-[12px]"><Maximize2 className="h-3.5 w-3.5" /> Open</button>
                     </div>
-                    {selected.why && (
-                      <p className="mt-0.5 text-[13px] text-[var(--dl-ink-3)]">{selected.why}</p>
-                    )}
-
-                    <div
-                      className="mt-3 h-1.5 overflow-hidden rounded-full"
-                      style={{ background: "var(--dl-track)" }}
-                    >
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          background: toneInk(selected.tone),
-                          width: `${percent(selected)}%`,
-                        }}
-                      />
-                    </div>
-
-                    {/* Vertical Timeline Milestones */}
-                    <div className="relative mt-4 pl-1">
-                      {selected.milestones.length > 1 && (
-                        <span
-                          className="absolute top-3 bottom-3 left-[11px] w-[2px]"
-                          style={{ background: "var(--dl-line)" }}
-                        />
-                      )}
-                      {selected.milestones.map((item) => (
-                        <div
-                          key={item.id}
-                          onClick={() => toggleMilestone(selected.id, item.id)}
-                          className="dl-row relative flex cursor-pointer items-center gap-3 py-1.5"
-                        >
-                          <button
-                            type="button"
-                            className="dl-check relative z-[1] rounded-full"
-                            data-on={item.done ? "true" : "false"}
-                            aria-label={item.done ? "Mark not done" : "Mark done"}
-                          >
-                            {item.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-                          </button>
-                          <span
-                            className={`text-[14px] font-medium ${item.done ? "text-[var(--dl-ink-3)] line-through" : ""
-                              }`}
-                          >
-                            {item.title}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    {addingStep && (
-                      <form onSubmit={addMilestone} className="mt-3 flex gap-2">
-                        <input
-                          type="text"
-                          value={newStep}
-                          onChange={(e) => setNewStep(e.target.value)}
-                          placeholder="Add milestone..."
-                          autoFocus
-                          className="min-w-0 flex-1 rounded-full border bg-white px-3 py-1.5 text-[13px] outline-none"
-                          style={{ borderColor: "var(--dl-line)" }}
-                        />
-                        <button
-                          type="submit"
-                          disabled={!newStep.trim()}
-                          className="dl-btn dl-btn-primary h-8 px-3 text-[12px] disabled:opacity-40"
-                        >
-                          Add
-                        </button>
-                      </form>
-                    )}
                   </div>
                 ) : (
                   <EmptyPlans onAdd={() => setAddingGoal(true)} label="Add your first goal" />
@@ -474,6 +445,7 @@ export default function PlansPage() {
                       onClick={() => {
                         setSelectedId(goal.id);
                         setTab("goals");
+                        setGoalSheetOpen(true);
                       }}
                       className="flex flex-1 items-center gap-3 py-3 text-left first:pt-0 last:pb-0"
                       style={{ borderColor: "var(--dl-line)" }}
@@ -595,7 +567,127 @@ export default function PlansPage() {
           </button>
         </section>
       )}
+      {tab === "goals" && goalSheetOpen && selected && (
+        <GoalSideCard
+          goal={selected}
+          monthly={state.monthly}
+          onClose={() => setGoalSheetOpen(false)}
+          onPatch={(patch) => patchGoal(selected.id, patch)}
+          onToggleMilestone={(milestoneId) => toggleMilestone(selected.id, milestoneId)}
+          onReorder={(fromId, toId) => reorderMilestones(selected.id, fromId, toId)}
+          onAddMilestone={(title) => addMilestone(selected.id, title)}
+          onToggleHabit={(habitId) => toggleGoalHabit(selected.id, habitId)}
+          onDelete={() => deleteGoal(selected.id)}
+        />
+      )}
     </div>
+  );
+}
+
+function GoalSideCard({
+  goal,
+  monthly,
+  onClose,
+  onPatch,
+  onToggleMilestone,
+  onReorder,
+  onAddMilestone,
+  onToggleHabit,
+  onDelete,
+}: {
+  goal: Goal;
+  monthly: number[];
+  onClose: () => void;
+  onPatch: (patch: Partial<Goal>) => void;
+  onToggleMilestone: (id: string) => void;
+  onReorder: (fromId: string, toId: string) => void;
+  onAddMilestone: (title: string) => void;
+  onToggleHabit: (id: string) => void;
+  onDelete: () => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const pct = percent(goal);
+  const nextStep = goal.milestones.find((item) => !item.done);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <AnimatePresence>
+      <motion.div className="fixed inset-0 z-[70] flex justify-end bg-[#0e1530]/40 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+        <motion.aside
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${goal.name} goal`}
+          initial={{ x: 36, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: 36, opacity: 0 }}
+          transition={{ type: "spring", stiffness: 360, damping: 34 }}
+          onClick={(event) => event.stopPropagation()}
+          className="dl-scroll flex h-full w-full max-w-[480px] flex-col overflow-y-auto bg-white shadow-2xl sm:m-3 sm:h-[calc(100%-24px)] sm:rounded-[28px]"
+        >
+          <header className="sticky top-0 z-10 border-b bg-white/95 px-5 py-4 backdrop-blur sm:px-6" style={{ borderColor: "var(--dl-line)" }}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="dl-eyebrow">Goal</p>
+                <h2 className="dl-display mt-1 truncate text-[27px] leading-tight">{goal.name}</h2>
+              </div>
+              <button onClick={onClose} aria-label="Close goal details" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--dl-surface-2)] hover:bg-slate-200"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-3 flex items-center gap-3"><span className="text-sm font-bold" style={{ color: toneInk(goal.tone) }}>{pct}%</span><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: toneInk(goal.tone) }} /></div></div>
+          </header>
+
+          <div className="space-y-6 p-5 sm:p-6">
+            <section>
+              <p className="dl-eyebrow">Next step</p>
+              <p className="mt-1 text-sm font-semibold">{nextStep?.title ?? "All milestones complete"}</p>
+              <label className="mt-3 block"><span className="dl-eyebrow">First small step</span><input value={goal.firstStep ?? ""} onChange={(event) => onPatch({ firstStep: event.target.value })} placeholder="First small step" className="dl-input mt-1.5 h-10 w-full" /></label>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <label className="block"><span className="dl-eyebrow">Target</span><input type="date" value={goal.due ?? ""} onChange={(event) => onPatch({ due: event.target.value })} className="dl-input mt-1.5 h-10 w-full min-w-0 px-2" /></label>
+                <label className="block"><span className="dl-eyebrow">Pace</span><input value={goal.pace ?? ""} onChange={(event) => onPatch({ pace: event.target.value })} placeholder="— per milestone" className="dl-input mt-1.5 h-10 w-full min-w-0" /></label>
+              </div>
+            </section>
+
+            <section>
+              <div className="flex items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Milestones</h3><p className="mt-0.5 text-[11px] text-[var(--dl-ink-3)]">Drag to reorder</p></div><button onClick={() => setAdding((value) => !value)} className="dl-btn dl-btn-ghost h-9 px-3 text-xs"><Plus className="h-3.5 w-3.5" /> Add</button></div>
+              <div className="mt-2 divide-y" style={{ borderColor: "var(--dl-line)" }}>
+                {goal.milestones.map((item) => <div key={item.id} draggable onDragStart={(event) => { event.dataTransfer.setData("text/plain", item.id); event.dataTransfer.effectAllowed = "move"; }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); onReorder(event.dataTransfer.getData("text/plain"), item.id); }} className="flex items-center gap-2 py-2.5">
+                  <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-[var(--dl-ink-3)]" />
+                  <button onClick={() => onToggleMilestone(item.id)} className="dl-check shrink-0 rounded-full" data-on={item.done ? "true" : "false"} aria-label={item.done ? "Mark not done" : "Mark done"}>{item.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</button>
+                  <span className={`min-w-0 flex-1 text-sm ${item.done ? "text-[var(--dl-ink-3)] line-through" : ""}`}>{item.title}</span>
+                </div>)}
+                {!goal.milestones.length && <p className="py-4 text-sm text-[var(--dl-ink-3)]">No milestones yet.</p>}
+              </div>
+              {adding && <form onSubmit={(event) => { event.preventDefault(); const clean = title.trim(); if (!clean) return; onAddMilestone(clean); setTitle(""); setAdding(false); }} className="mt-3 flex gap-2"><input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Milestone name" className="dl-input h-10 min-w-0 flex-1" /><button type="submit" disabled={!title.trim()} className="dl-btn dl-btn-primary h-10 px-4 text-xs disabled:opacity-40">Add</button></form>}
+            </section>
+
+            <section className="rounded-2xl bg-[var(--dl-surface-2)] p-4">
+              <div className="flex items-center justify-between"><div><h3 className="text-sm font-bold">Progress this year</h3><p className="mt-0.5 text-[11px] text-[var(--dl-ink-3)]">Milestones over the year</p></div><span className="text-xs font-bold">{goal.milestones.filter((item) => item.done).length}/{goal.milestones.length}</span></div>
+              <div className="mt-4 flex h-16 items-end gap-1">{monthly.map((value, index) => <span key={index} title={`${value} milestones`} className="min-w-0 flex-1 rounded-t-sm" style={{ height: `${Math.max(4, Math.min(100, value * 13))}%`, background: toneInk(goal.tone), opacity: 0.72 }} />)}</div>
+              <div className="mt-1 flex justify-between text-[9px] text-[var(--dl-ink-3)]"><span>Jan</span><span>Jun</span><span>Dec</span></div>
+            </section>
+
+            <section>
+              <div className="flex items-center justify-between"><h3 className="text-sm font-bold">Habits that feed it</h3><span className="text-[11px] text-[var(--dl-ink-3)]">tap to link</span></div>
+              <div className="mt-2.5 flex flex-wrap gap-2">{GOAL_HABITS.map(([id, label]) => { const linked = goal.habits?.includes(id) ?? false; return <button key={id} onClick={() => onToggleHabit(id)} className="rounded-full border px-3 py-2 text-xs font-semibold transition-colors" style={linked ? { color: "white", background: toneInk(goal.tone), borderColor: toneInk(goal.tone) } : { color: "var(--dl-ink-2)", background: "white", borderColor: "var(--dl-line)" }}>{label}</button>; })}</div>
+              <p className="mt-2 text-[11px] leading-relaxed text-[var(--dl-ink-3)]">Link a habit to see how your days move this goal.</p>
+            </section>
+
+            <label className="block"><span className="dl-eyebrow">Notes</span><textarea value={goal.notes ?? ""} onChange={(event) => onPatch({ notes: event.target.value })} placeholder="Add notes for this goal..." className="dl-input mt-1.5 min-h-24 w-full resize-y py-2.5" /></label>
+            <button onClick={onDelete} className="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:text-rose-700"><Trash2 className="h-4 w-4" /> Delete goal</button>
+          </div>
+        </motion.aside>
+      </motion.div>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

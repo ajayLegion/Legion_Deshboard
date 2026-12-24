@@ -20,6 +20,8 @@ export interface Goal {
   why: string;
   milestones: Milestone[];
   notes?: string;
+  firstStep?: string;
+  pace?: string;
   habits?: string[]; // habit ids from the Today page that feed this goal
   due?: string; // YYYY-MM-DD
   jar?: string; // a Money savings jar this goal tracks

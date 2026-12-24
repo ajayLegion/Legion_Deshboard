@@ -54,6 +54,20 @@ export const SEED: PlansState = { goals: [], trips: [], week: [], monthly: Array
 
 export const plansStore = registerStore<PlansState>("planner_plans_v2", SEED);
 
+const defaultGoalIds = new Set(["half-marathon", "first-draft", "bali-fund", "spanish"]);
+const defaultTripIds = new Set(["goa-trip", "anas-wedding", "riverside-21k"]);
+const defaultMonthly = [2, 3, 1, 4, 3, 5, 2, 4, 6, 3, 4, 6];
+const savedPlans = plansStore.get();
+const hasDefaultData = savedPlans.goals.some((goal) => defaultGoalIds.has(goal.id)) || savedPlans.trips.some((trip) => defaultTripIds.has(trip.id));
+if (hasDefaultData) {
+  plansStore.update((state) => ({
+    ...state,
+    goals: state.goals.filter((goal) => !defaultGoalIds.has(goal.id)),
+    trips: state.trips.filter((trip) => !defaultTripIds.has(trip.id)),
+    monthly: state.monthly.every((value, index) => value === defaultMonthly[index]) ? Array(12).fill(0) : state.monthly,
+  }));
+}
+
 /** Progress 0..1. A savings goal reads its Money jar, so both pages always agree. */
 export const goalPct = (g: Goal) => {
   const jar = g.jar ? moneyStore.get().jars.find((j) => j.id === g.jar) : undefined;

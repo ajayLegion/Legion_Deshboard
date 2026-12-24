@@ -8,6 +8,7 @@ import MoneyPage from "./MoneyPage";
 import HealthPage from "./HealthPage";
 import JournalPage from "./JournalPage";
 import DataPage from "./DataPage";
+import PlansPage from "./PlansPage";
 import DayDial from "./DayDial";
 import CommandBar, { type Command } from "./CommandBar";
 import LifeRow, { sip } from "./LifeRow";
@@ -278,6 +279,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
 
 function SectionPage({ view, s, now }: { view: View; s: DayState; now: Date }) {
   if (view === "data") return <DataPage />;
+  if (view === "plans") return <PlansPage />;
   if (view === "calendar") return <CalendarPage now={now} />;
   if (view === "money") return <MoneyPage now={now} />;
   if (view === "health") return <HealthPage />;

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Database, Trash2 } from "lucide-react";
-import { clearDay } from "./store";
+import { Check, Database, Pencil, Trash2, X } from "lucide-react";
+import { clearDay, update as updateDay, type DayState } from "./store";
 import { calendarStore } from "./data/calendar";
 import { familyStore } from "./data/family";
 import { healthStore } from "./data/health";
@@ -12,21 +12,24 @@ import { plansStore } from "./data/plans";
 import { reviewStore } from "./data/review";
 
 const dataPages = [
-  { key: "planner_day_v2", page: "Today", clear: clearDay },
-  { key: "planner_calendar_v2", page: "Calendar", clear: calendarStore.clear },
-  { key: "planner_plans_v2", page: "Plans", clear: plansStore.clear },
-  { key: "planner_health_v2", page: "Health", clear: healthStore.clear },
-  { key: "planner_money_v2", page: "Money", clear: moneyStore.clear },
-  { key: "planner_family_v2", page: "Family", clear: familyStore.clear },
-  { key: "planner_journal_v2", page: "Journal", clear: journalStore.clear },
-  { key: "planner_review_v2", page: "Weekly review", clear: reviewStore.clear },
-  { key: "planner_library_v2", page: "Library", clear: () => localStorage.removeItem("planner_library_v2") },
+  { key: "planner_day_v2", page: "Today", clear: clearDay, save: (value: unknown) => updateDay(() => value as DayState) },
+  { key: "planner_calendar_v2", page: "Calendar", clear: calendarStore.clear, save: (value: unknown) => calendarStore.update(() => value as ReturnType<typeof calendarStore.get>) },
+  { key: "planner_plans_v2", page: "Plans", clear: plansStore.clear, save: (value: unknown) => plansStore.update(() => value as ReturnType<typeof plansStore.get>) },
+  { key: "planner_health_v2", page: "Health", clear: healthStore.clear, save: (value: unknown) => healthStore.update(() => value as ReturnType<typeof healthStore.get>) },
+  { key: "planner_money_v2", page: "Money", clear: moneyStore.clear, save: (value: unknown) => moneyStore.update(() => value as ReturnType<typeof moneyStore.get>) },
+  { key: "planner_family_v2", page: "Family", clear: familyStore.clear, save: (value: unknown) => familyStore.update(() => value as ReturnType<typeof familyStore.get>) },
+  { key: "planner_journal_v2", page: "Journal", clear: journalStore.clear, save: (value: unknown) => journalStore.update(() => value as ReturnType<typeof journalStore.get>) },
+  { key: "planner_review_v2", page: "Weekly review", clear: reviewStore.clear, save: (value: unknown) => reviewStore.update(() => value as ReturnType<typeof reviewStore.get>) },
+  { key: "planner_library_v2", page: "Library", clear: () => localStorage.removeItem("planner_library_v2"), save: (value: unknown) => localStorage.setItem("planner_library_v2", JSON.stringify(value)) },
 ];
 
 type SavedData = Record<string, string | null>;
 
 export default function DataPage() {
   const [saved, setSaved] = useState<SavedData>({});
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [editError, setEditError] = useState("");
 
   useEffect(() => {
     const refresh = () => {
@@ -42,6 +45,33 @@ export default function DataPage() {
   const remove = (key: string, clear: () => void) => {
     clear();
     setSaved((current) => ({ ...current, [key]: null }));
+    if (editing === key) setEditing(null);
+  };
+
+  const startEditing = (key: string, raw: string) => {
+    try {
+      setDraft(JSON.stringify(JSON.parse(raw), null, 2));
+    } catch {
+      setDraft(raw);
+    }
+    setEditError("");
+    setEditing(key);
+  };
+
+  const save = (key: string, apply: (value: unknown) => void) => {
+    try {
+      const value: unknown = JSON.parse(draft);
+      if (value === null || typeof value !== "object" || Array.isArray(value)) {
+        setEditError("Enter a JSON object to save this page’s data.");
+        return;
+      }
+      apply(value);
+      setSaved((current) => ({ ...current, [key]: localStorage.getItem(key) }));
+      setEditing(null);
+      setEditError("");
+    } catch {
+      setEditError("That JSON is not valid. Fix it and try again.");
+    }
   };
 
   return (
@@ -56,7 +86,7 @@ export default function DataPage() {
       </header>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {dataPages.map(({ key, page, clear }) => {
+        {dataPages.map(({ key, page, clear, save: saveData }) => {
           const raw = saved[key];
           let formatted = "";
           if (raw) {
@@ -73,17 +103,43 @@ export default function DataPage() {
                   <h2 className="dl-display text-xl">{page}</h2>
                   <p className="mt-1 break-all text-[11px] text-[var(--dl-ink-3)]">{key}</p>
                 </div>
-                <button
-                  type="button"
-                  disabled={!raw}
-                  onClick={() => remove(key, clear)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label={`Remove ${page} saved data`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" /> Remove
-                </button>
+                <div className="flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    disabled={!raw}
+                    onClick={() => raw && startEditing(key, raw)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold text-[var(--dl-ink-2)] transition-colors hover:bg-[var(--dl-surface-2)] disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label={`Edit ${page} saved data`}
+                  >
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!raw}
+                    onClick={() => remove(key, clear)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label={`Remove ${page} saved data`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Remove
+                  </button>
+                </div>
               </div>
-              {formatted ? (
+              {editing === key ? (
+                <div className="mt-4">
+                  <textarea
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    spellCheck={false}
+                    aria-label={`Edit ${page} JSON data`}
+                    className="dl-input min-h-64 w-full resize-y font-mono text-[11px] leading-relaxed"
+                  />
+                  {editError && <p role="alert" className="mt-2 text-xs font-medium text-rose-600">{editError}</p>}
+                  <div className="mt-3 flex justify-end gap-2">
+                    <button type="button" onClick={() => { setEditing(null); setEditError(""); }} className="dl-btn dl-btn-ghost h-9 px-3 text-xs"><X className="h-3.5 w-3.5" /> Cancel</button>
+                    <button type="button" onClick={() => save(key, saveData)} className="dl-btn dl-btn-primary h-9 px-3 text-xs"><Check className="h-3.5 w-3.5" /> Save changes</button>
+                  </div>
+                </div>
+              ) : formatted ? (
                 <pre className="mt-4 max-h-80 overflow-auto rounded-xl bg-[var(--dl-surface-2)] p-3 text-[11px] leading-relaxed text-[var(--dl-ink-2)]">{formatted}</pre>
               ) : (
                 <p className="mt-4 rounded-xl bg-[var(--dl-surface-2)] p-3 text-xs text-[var(--dl-ink-3)]">No saved data for this page.</p>

@@ -32,7 +32,7 @@ export default function MoneyPage({ now }: { now: Date }) {
 
   const spend = spentToday(state, moneyDateKey(now));
   const todaySpends = state.spends.filter((x) => !x.date || x.date === moneyDateKey(now));
-  const todayByCat = todaySpends.reduce<Record<Cat, number>>((totals, item) => ({ ...totals, [item.cat]: totals[item.cat] + item.amount }), { food: 0, transport: 0, fun: 0, home: 0, health: 0, shopping: 0 });
+  const todayByCat = todaySpends.reduce<Record<Cat, number>>((totals, item) => ({ ...totals, [item.cat]: totals[item.cat] + item.amount }), { food: 0, transport: 0, fun: 0, home: 0, health: 0, shopping: 0 , education: 0 });
   const byCat = monthByCat(state, monthKey(now));
   const monthlySpend = Object.values(byCat).reduce((sum, n) => sum + n, 0);
   const categories = CAT_ORDER.filter((cat) => byCat[cat] > 0);
@@ -122,7 +122,7 @@ export default function MoneyPage({ now }: { now: Date }) {
   return (
     <div className="space-y-5 pb-8">
       <header className="flex flex-wrap items-end justify-between gap-5 px-1 pt-2 sm:pt-4">
-        <div className="min-w-0"><p className="dl-eyebrow">Money</p><h1 className="dl-display mt-1 text-[40px] leading-[1.02] sm:text-[52px]">Every coin, calmly counted.</h1><p className="mt-3 max-w-[650px] text-[14.5px] leading-relaxed text-[var(--dl-ink-2)]">Monthly spending, card cycles, loan repayments, bills and savings goals in one view.</p></div>
+        <div className="min-w-0"><p className="dl-eyebrow">Money</p><h1 className="dl-display mt-1 text-[40px] leading-[1.02] sm:text-[52px]">Every coin, calmly counted.</h1><p className="mt-3 max-w-162.5 text-[14.5px] leading-relaxed text-[var(--dl-ink-2)]">Monthly spending, card cycles, loan repayments, bills and savings goals in one view.</p></div>
         <div className="flex items-center gap-3 rounded-[24px] border bg-white px-4 py-3 shadow-sm" style={{ borderColor: "var(--dl-line)" }}><span className="flex h-11 w-11 items-center justify-center rounded-2xl" style={{ background: TONE.green.soft, color: TONE.green.ink }}><Wallet className="h-5 w-5" /></span><div><p className="text-[14px]"><strong>{savingsPct}%</strong> of all goals saved</p><p className="text-[12px] text-[var(--dl-ink-3)]">{nextUnpaidBill ? `Next bill: ${nextUnpaidBill.name}, in ${daysUntil(nextUnpaidBill.day, now)}d` : "No upcoming bills yet"}</p></div></div>
       </header>
 

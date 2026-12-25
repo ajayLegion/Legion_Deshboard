@@ -30,6 +30,7 @@ export function createStore<T>(key: string, seed: T) {
     state = fn(state);
     try {
       localStorage.setItem(key, JSON.stringify(state));
+      window.dispatchEvent(new Event("planner-local-change"));
     } catch {
       /* storage blocked: still works for this visit */
     }
@@ -64,6 +65,7 @@ export function createStore<T>(key: string, seed: T) {
     state = seed;
     try {
       localStorage.removeItem(key);
+      window.dispatchEvent(new Event("planner-local-change"));
     } catch {
       /* storage blocked: still clear this visit */
     }

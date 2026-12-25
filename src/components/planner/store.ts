@@ -100,6 +100,7 @@ export function update(fn: (s: DayState) => DayState) {
   state = fn(state);
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
+    window.dispatchEvent(new Event("planner-local-change"));
   } catch {
     /* storage full or blocked: still works for this visit */
   }
@@ -115,6 +116,7 @@ export function clearDay() {
   state = SEED;
   try {
     localStorage.removeItem(KEY);
+    window.dispatchEvent(new Event("planner-local-change"));
   } catch {
     /* storage blocked: still clear this visit */
   }

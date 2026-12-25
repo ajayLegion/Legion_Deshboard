@@ -159,8 +159,14 @@ export default function MoneyPage({ now }: { now: Date }) {
         <form onSubmit={addBill} className="mt-3 grid gap-2 border-t pt-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(100px,0.7fr)_100px_130px_auto]" style={{ borderColor: "var(--dl-line)" }}><input className="dl-input h-9 min-w-0" placeholder="Bill or subscription" value={billName} onChange={(e) => setBillName(e.target.value)} aria-label="Bill name" /><input className="dl-input h-9 min-w-0" type="number" min="0.01" step="0.01" placeholder="Amount" value={billAmount} onChange={(e) => setBillAmount(e.target.value)} aria-label="Bill amount" /><input className="dl-input h-9 min-w-0" type="number" min="1" max="31" placeholder="Due day" value={billDay} onChange={(e) => setBillDay(e.target.value)} aria-label="Bill due day of month" /><select className="dl-input dl-select h-9" value={billKind} onChange={(e) => setBillKind(e.target.value as Bill["kind"])} aria-label="Bill type"><option value="bill">Bill</option><option value="sub">Subscription</option></select><button className="dl-btn dl-btn-ghost h-9" disabled={!billName.trim() || Number(billAmount) <= 0 || Number(billDay) < 1 || Number(billDay) > 31}><Plus className="h-3.5 w-3.5" /> Add bill</button></form>
       </section>
 
-      <section className="dl-card p-5 sm:p-6">
-        <CardHeading tone="blue" icon={<CreditCardIcon className="h-5 w-5" />} title="Credit cards & loans" subtitle={`${money(totalDebt)} outstanding${monthlyDebtPayments ? ` · ${money(monthlyDebtPayments)} minimum payments / month` : " · add your accounts below"}`} />
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <CardHeading tone="blue" icon={<CreditCardIcon className="h-5 w-5" />} title="Credit cards & loans" subtitle={`${money(totalDebt)} outstanding${monthlyDebtPayments ? ` · ${money(monthlyDebtPayments)} minimum payments / month` : " · add your accounts below"}`} />
+          <div className="flex shrink-0 gap-2">
+            <button type="button" className="dl-btn dl-btn-ghost h-9 px-3 text-xs" onClick={() => setShowCardForm(true)}><Plus className="h-3.5 w-3.5" /> Add credit card</button>
+            <button type="button" className="dl-btn dl-btn-ghost h-9 px-3 text-xs" onClick={() => setShowLoanForm(true)}><Plus className="h-3.5 w-3.5" /> Add loan</button>
+          </div>
+        </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border p-4" style={{ borderColor: "var(--dl-line)" }}>
             <h3 className="mb-2 flex items-center gap-2 text-[13px] font-semibold"><CreditCardIcon className="h-4 w-4 text-[var(--dl-primary)]" />Credit cards</h3>
@@ -170,12 +176,10 @@ export default function MoneyPage({ now }: { now: Date }) {
               moneyStore.update((s) => ({ ...s, creditCards: s.creditCards.map((x) => x.id === card.id ? updated : x) }));
               if (transaction.type !== "payment") recordSpend({ id: uid(), label: `${card.name}: ${transaction.note || transaction.type}`, amount: transaction.amount, cat: transaction.category ?? (transaction.type === "purchase" ? "shopping" : "home"), at: nowTime(now), date: transaction.date });
             }} onDelete={() => moneyStore.update((s) => ({ ...s, creditCards: s.creditCards.filter((x) => x.id !== card.id) }))} />)}</div> : <Empty>No credit cards added yet. Their purchases and statement charges can be included in monthly spend.</Empty>}
-            <button className="dl-btn dl-btn-ghost mt-3 h-9 w-full" onClick={() => setShowCardForm(true)}><Plus className="h-3.5 w-3.5" /> Add credit card</button>
           </div>
           <div className="rounded-2xl border p-4" style={{ borderColor: "var(--dl-line)" }}>
             <h3 className="mb-2 flex items-center gap-2 text-[13px] font-semibold"><Landmark className="h-4 w-4 text-[var(--dl-primary)]" />Loans</h3>
             {state.loans.length ? <div className="mb-3 divide-y" style={{ borderColor: "var(--dl-line)" }}>{state.loans.map((loan) => <LoanRow key={loan.id} loan={loan} onUpdate={(updated) => moneyStore.update((s) => ({ ...s, loans: s.loans.map((x) => x.id === loan.id ? updated : x) }))} onPayment={(installment) => recordSpend({ id: uid(), label: `${loan.name} repayment`, amount: installment.amount, cat: "home", at: nowTime(now), date: moneyDateKey(now) })} onDelete={() => moneyStore.update((s) => ({ ...s, loans: s.loans.filter((x) => x.id !== loan.id) }))} />)}</div> : <Empty>Add a loan to set repayment dates and record each installment in monthly spending.</Empty>}
-            <button className="dl-btn dl-btn-ghost mt-3 h-9 w-full" onClick={() => setShowLoanForm(true)}><Plus className="h-3.5 w-3.5" /> Add loan</button>
           </div>
         </div>
       </section>

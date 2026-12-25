@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, type User } from "firebase/auth";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
-import { ArrowRight, Cloud, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { firebaseAuth, firebaseDb, firebaseConfigured } from "./firebase";
 
 const DATA_KEYS = ["planner_day_v2", "planner_calendar_v2", "planner_plans_v2", "planner_health_v2", "planner_money_v2", "planner_family_v2", "planner_journal_v2", "planner_review_v2", "planner_library_v2"];
@@ -66,26 +66,24 @@ export default function FirebaseAccess() {
     finally { setBusy(false); }
   };
   return (
-    <main className="flex min-h-svh items-center bg-black px-5 py-10 text-white sm:px-8">
+    <main className="relative isolate flex min-h-svh items-center overflow-hidden bg-black px-5 py-10 text-white sm:px-8">
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute inset-0 hidden bg-cover bg-center  md:block" style={{ backgroundImage: "url('/login-assets/login-desktop.svg')" }} />
+        <div className="absolute inset-0 bg-cover bg-center  md:hidden" style={{ backgroundImage: "url('/login-assets/login-mobile.svg')" }} />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/55 to-black/80" />
+      </div>
 
       <div className="mx-auto grid w-full max-w-5xl items-center gap-12 lg:grid-cols-[1fr_440px] lg:gap-20">
 
         {/* Left section */}
         <div className="hidden max-w-lg lg:block">
-          <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] text-white">
-            
-          </div>
+          <div role="img" aria-label="Legion logo" className="mb-8 h-[180px] w-[410px] bg-contain bg-left bg-no-repeat" style={{ backgroundImage: "url('/login-assets/legion-logo.png')" }} />
 
        
 
         
 
-          <div className="mt-10 flex items-center gap-3 text-sm text-white/50">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white">
-            
-            </span>
-            
-          </div>
+         
         </div>
 
         {/* Login card */}
@@ -94,9 +92,7 @@ export default function FirebaseAccess() {
           className="mx-auto w-full max-w-md rounded-3xl border border-white/10 bg-[#111111] p-6 shadow-2xl shadow-white/[0.02] sm:p-9"
         >
           <div className="mb-8 lg:hidden">
-            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] text-white">
-              <Cloud size={24} />
-            </div>
+            <div role="img" aria-label="Legion logo" className="mb-5 h-[68px] w-[160px] bg-contain bg-left bg-no-repeat" style={{ backgroundImage: "url('/login-assets/legion-logo.png')" }} />
 
             <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
               <Sparkles size={13} />

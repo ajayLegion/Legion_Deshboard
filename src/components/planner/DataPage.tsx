@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Cloud, Database, Pencil, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Cloud, Database, Download, Pencil, Trash2, Upload, X } from "lucide-react";
 import { clearDay, update as updateDay, type DayState } from "./store";
 import { calendarStore } from "./data/calendar";
 import { familyStore } from "./data/family";
@@ -32,6 +32,9 @@ export default function DataPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [editError, setEditError] = useState("");
+  const [backupMessage, setBackupMessage] = useState("");
+  const [backupError, setBackupError] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const refresh = () => {
@@ -76,16 +79,77 @@ export default function DataPage() {
     }
   };
 
+  const exportData = () => {
+    try {
+      const data: Record<string, unknown> = {};
+      for (const item of dataPages) {
+        const raw = localStorage.getItem(item.key);
+        if (raw !== null) data[item.key] = JSON.parse(raw);
+      }
+      const backup = { format: "legion-planner-backup", version: 1, exportedAt: new Date().toISOString(), data };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `legion-planner-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setBackupError("");
+      setBackupMessage("Backup downloaded.");
+    } catch {
+      setBackupMessage("");
+      setBackupError("Could not export data because a saved page contains invalid JSON.");
+    }
+  };
+
+  const importData = async (file: File) => {
+    setBackupError("");
+    setBackupMessage("");
+    try {
+      const backup: unknown = JSON.parse(await file.text());
+      if (!backup || typeof backup !== "object" || Array.isArray(backup)) throw new Error("Choose a valid planner backup file.");
+      const data = (backup as { data?: unknown }).data;
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("This file does not contain planner data.");
+      const entries = Object.entries(data as Record<string, unknown>);
+      const knownKeys = new Set(dataPages.map((item) => item.key));
+      if (entries.length === 0 || entries.some(([key, value]) => !knownKeys.has(key) || !value || typeof value !== "object" || Array.isArray(value))) {
+        throw new Error("Backup data must contain page data objects from this planner.");
+      }
+      for (const [key, value] of entries) dataPages.find((item) => item.key === key)?.save(value);
+      const next: SavedData = {};
+      for (const item of dataPages) next[item.key] = localStorage.getItem(item.key);
+      setSaved(next);
+      setBackupMessage(`Imported ${entries.length} page${entries.length === 1 ? "" : "s"}.`);
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : "Could not import this backup.");
+    } finally {
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
   return (
     <div className="space-y-5 pb-8">
-      <header className="dl-card flex items-center gap-4 p-5 sm:p-7">
+      <header className="dl-card flex flex-wrap items-center gap-4 p-5 sm:p-7">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--dl-primary-soft)] text-[var(--dl-primary)]"><Database className="h-6 w-6" /></span>
         <div>
           <p className="dl-eyebrow">Planner storage</p>
           <h1 className="dl-display mt-1 text-[32px] leading-none sm:text-[38px]">Page data</h1>
           <p className="mt-2 text-[13px] text-[var(--dl-ink-2)]">View the data saved by each page or remove that page’s saved data.</p>
         </div>
+        <div className="ml-auto flex gap-2">
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            aria-label="Choose planner backup file"
+            onChange={(event) => { const file = event.target.files?.[0]; if (file) void importData(file); }}
+          />
+          <button type="button" onClick={() => fileInput.current?.click()} className="dl-btn dl-btn-ghost h-10 px-3 text-xs"><Upload className="h-3.5 w-3.5" /> Import</button>
+          <button type="button" onClick={exportData} className="dl-btn dl-btn-primary h-10 px-3 text-xs"><Download className="h-3.5 w-3.5" /> Export</button>
+        </div>
       </header>
+
+      {(backupMessage || backupError) && <p role={backupError ? "alert" : "status"} className={`px-1 text-xs font-medium ${backupError ? "text-rose-600" : "text-emerald-700"}`}>{backupError || backupMessage}</p>}
 
       <div role="status" aria-live="polite" className={`flex items-center gap-3 rounded-2xl border p-4 ${sync.state === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-[var(--dl-line)] bg-[var(--dl-surface)] text-[var(--dl-ink-2)]"}`}>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dl-surface-2)] text-[var(--dl-ink-2)]"><Cloud className="h-5 w-5" /></span>

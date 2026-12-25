@@ -12,7 +12,7 @@ import PlansPage from "./PlansPage";
 import DayDial from "./DayDial";
 import CommandBar, { type Command } from "./CommandBar";
 import LifeRow, { sip } from "./LifeRow";
-import { healthStore, healthSummary } from "./data/health";
+import { formatLitres, healthStore, healthSummary } from "./data/health";
 // import { libraryStore, readPages } from "./data/library";
 import { CURRENCY, moneyStore, recordSpend, spentToday } from "./data/money";
 import { journalStore, journalSummary } from "./data/journal";
@@ -310,9 +310,9 @@ function SectionPage({ view, s, now }: { view: View; s: DayState; now: Date }) {
   if (view === "plans") { stats=[statTile("Goal progress",`${plansSummary(plans).goalsPct}%`,Target),statTile("Trips planned",plans.trips.length,Plane,"sky",plansSummary(plans).nextTrip?`Next: ${plansSummary(plans).nextTrip?.name}`:"Add a trip when you’re ready")]; sections=[listCard("Goals",Mountain,plans.goals.map(g=>({title:g.name,detail:g.why,badge:`${g.milestones.filter(x=>x.done).length}/${g.milestones.length} milestones`})),"violet"),listCard("Trips & getaways",Plane,plans.trips.map(t=>({title:t.name,detail:`${t.place} · ${new Date(`${t.date}T12:00:00`).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`,badge:`${t.list.filter(x=>x.done).length}/${t.list.length} packed`})),"sky")]; }
   if (view === "health") 
     { const h=healthSummary(health); 
-      stats=[statTile("Water",`${h.glasses}/${h.glassGoal}`
-        ,Droplets,"sky","glasses today"),statTile("Steps",h.steps.toLocaleString(),Footprints,"green",`Goal ${h.stepGoal.toLocaleString()}`),statTile("Sleep",`${h.sleepHours}h`,Moon,"violet","last night")]; sections=[listCard("Today’s movement",HeartPulse,health.workout.exercises.map(e=>({title:e.name,detail:e.reps,badge:`${e.done}/${e.sets} sets`})),"green"),listCard("Meals this week",Flower2,health.meals.filter(m=>m.on).map(m=>({title:m.name,detail:m.items.join(" · ")})),"coral")]; }
-  if (view === "money") { const ms=moneySummary(money,now); stats=[statTile("Spent today",moneyFmt(spentToday(money),2),Receipt,"coral",`${moneyFmt(Math.max(0,ms.leftToday),2)} left in today’s budget`),statTile("Savings jars",money.jars.length,Wallet,"green",`${ms.savedPct}% of goals saved`)]; sections=[listCard("Today’s spending",Receipt,money.spends.map(x=>({title:x.label,detail:`${x.at} · ${x.cat}`,badge:moneyFmt(x.amount,2)})),"coral"),listCard("Savings goals",Target,money.jars.map(j=>({title:`${j.emoji} ${j.name}`,detail:`${moneyFmt(j.saved)} of ${moneyFmt(j.goal)}`,badge:`${Math.round(j.saved/j.goal*100)}%`})),"green"),listCard("Bills & subscriptions",CalendarClock,money.bills.map(b=>({title:b.name,detail:`Due on the ${b.day}th · ${b.kind}`,badge:moneyFmt(b.amount)})),"sun")]; }
+      stats=[statTile("Water",`${formatLitres(h.waterMl)}/${formatLitres(h.waterGoalMl)} L`
+        ,Droplets,"sky","litres today"),statTile("Steps",h.steps.toLocaleString(),Footprints,"green",`Goal ${h.stepGoal.toLocaleString()}`),statTile("Sleep",`${h.sleepHours}h`,Moon,"violet","last night")]; sections=[listCard("Today’s movement",HeartPulse,health.workout.exercises.map(e=>({title:e.name,detail:e.reps,badge:`${e.done}/${e.sets} sets`})),"green"),listCard("Meals this week",Flower2,health.meals.filter(m=>m.on).map(m=>({title:m.name,detail:m.items.join(" · ")})),"coral")]; }
+  if (view === "money") { const ms=moneySummary(money,now); stats=[statTile("Spent today",moneyFmt(spentToday(money),2),Receipt,"coral","Card purchases and loan payments included"),statTile("Savings jars",money.jars.length,Wallet,"green",`${ms.savedPct}% of goals saved`)]; sections=[listCard("Today’s spending",Receipt,money.spends.map(x=>({title:x.label,detail:`${x.at} · ${x.cat}`,badge:moneyFmt(x.amount,2)})),"coral"),listCard("Savings goals",Target,money.jars.map(j=>({title:`${j.emoji} ${j.name}`,detail:`${moneyFmt(j.saved)} of ${moneyFmt(j.goal)}`,badge:`${Math.round(j.saved/j.goal*100)}%`})),"green"),listCard("Bills & subscriptions",CalendarClock,money.bills.map(b=>({title:b.name,detail:`Due on the ${b.day}th · ${b.kind}`,badge:moneyFmt(b.amount)})),"sun")]; }
   if (view === "family") { const fs=familySummary(family); stats=[statTile("People at home",family.people.length,Users),statTile("Chores to do",fs.choresLeft,Check,"coral"),statTile("Plants thirsty",fs.thirstyPlants,Flower2,"green")]; sections=[listCard("Home team",Users,family.people.map(p=>({title:p.name,detail:p.role})),"pink"),listCard("Shared to-dos",Check,family.chores.map(c=>({title:c.text,detail:`With ${family.people.find(p=>p.id===c.who)?.name??c.who}`,badge:c.done?"Done":"To do"})),"blue"),listCard("Keep in touch",HeartPulse,family.friends.map(f=>({title:f.name,detail:`Last call ${f.last} days ago · every ${f.every} days`,badge:f.last>=f.every?"Check in":"On track"})),"coral")]; }
   // if (view === "library") { const ls=librarySummary(library); stats=[statTile("Books read",booksRead(library),BookMarked,"violet",`Goal: ${library.goal} this year`),statTile("Pages this week",library.pagesLog.slice(-7).reduce((a,b)=>a+b,0),BookOpen,"blue")]; sections=[listCard("Reading now",BookOpen,ls.current?[{title:ls.current.title,detail:`by ${ls.current.author}`,badge:`p. ${ls.current.page} / ${ls.current.pages}`}]:[],"violet"),listCard("Up next",BookMarked,library.queue.map(id=>{const b=library.books.find(x=>x.id===id);return {title:b?.title??"Book",detail:b?.author,badge:"Queued"}}),"blue")]; }
   if (view === "journal") { const entries=[...journal.entries].sort((a,b)=>b.date.localeCompare(a.date)); stats=[statTile("Entries",journal.entries.length,PenLine,"violet"),statTile("Days logged",Object.keys(journal.days).length,CalendarDays,"green","This year")]; sections=[listCard("Recent reflections",PenLine,entries.map(e=>({title:e.title,detail:`${new Date(`${e.date}T12:00:00`).toLocaleDateString(undefined,{month:"short",day:"numeric"})} · ${e.tags.join(" · ")}`,badge:["","Rough","Low","Okay","Good","Great"][e.mood]??"Entry"})),"violet"),listCard("Gratitude lately",Sparkles,Object.entries(journal.days).slice(-5).reverse().map(([date,d])=>({title:new Date(`${date}T12:00:00`).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}),detail:d.grat.join(" · ")})),"sun")]; }
@@ -378,7 +378,7 @@ export default function Planner() {
   ];
   commands.push(
     { id: "close", label: "Close the day", group: "Do", Icon: MoonStar, run: () => setCloseOpen(true) },
-    { id: "sip", label: "Drink a glass of water", hint: "water", group: "Log", Icon: Sparkles, prefixes: ["water", "drink", "sip"], run: () => (sip(), "Glass logged. Stay fresh.") },
+    { id: "sip", label: "Log a 1 L bottle", hint: "water", group: "Log", Icon: Sparkles, prefixes: ["water", "drink", "sip"], run: () => (sip(), "1 L bottle logged.") },
     // {
     //   id: "pages",
     //   label: "Log pages read",
@@ -420,7 +420,7 @@ export default function Planner() {
     { label: "Habits", value: s.habits.filter((h) => h.week[day]).length, of: s.habits.length, color: "#e5486a" },
     { label: "Focus sessions", value: s.focus.done, of: s.focus.goal, color: "#0e9f6e" },
     { label: "Blocks done", value: doneBlocks, of: s.blocks.length, color: "#3451e8" },
-    { label: "Water", value: hsum.glasses, of: hsum.glassGoal, unit: "glasses", color: "#1d8fe1" },
+    { label: "Water", value: hsum.waterMl / 1000, of: hsum.waterGoalMl / 1000, unit: "L", color: "#1d8fe1" },
     { label: "Steps", value: hsum.steps, of: hsum.stepGoal, color: "#0e9f6e" },
     // { label: "Pages read", value: ls.pagesLog?.[ls.pagesLog.length - 1] ?? 0, color: "#7c5cff" },
     { label: `Spent (${CURRENCY})`, value: Math.round(spentToday(moneyStore.get())), color: "#d48a00" },

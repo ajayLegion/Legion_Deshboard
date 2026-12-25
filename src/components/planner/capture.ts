@@ -15,7 +15,7 @@ import { fmt, update as updateDay, uid, type Tone } from "./store";
 import { calendarStore, iso, type Kind } from "./data/calendar";
 import { CURRENCY, recordSpend, type Cat } from "./data/money";
 import { readPages } from "./data/library";
-import { healthStore, waterGoal } from "./data/health";
+import { formatLitres, healthStore, waterForToday, WATER_BOTTLE_ML } from "./data/health";
 import { plansStore } from "./data/plans";
 import { familyStore } from "./data/family";
 
@@ -194,22 +194,24 @@ export function route(raw: string, force: CaptureType = "auto", now = new Date()
   // }
 
   // ── Water ──────────────────────────────────────────────────────────
-  const water = text.match(/\b(\d+)?\s*(?:glass(?:es)?|cups?)\s*(?:of\s+)?water\b|\b(?:drank|drink)\s+water\b|^water$/i);
+  const water = text.match(/\b(\d+(?:\.\d+)?)?\s*(bottles?|ml|l(?:it(?:er|re)s?)?|glass(?:es)?|cups?)\s*(?:of\s+)?water\b|\b(?:drank|drink)\s+water\b|^water$/i);
   if ((force === "health" || auto) && water) {
-    const n = Number(water[1] ?? 1);
+    const amount = Number(water[1] ?? 1);
+    const unit = water[2]?.toLowerCase() ?? "bottle";
+    const ml = unit === "ml" ? amount : /^(?:bottle|l)/.test(unit) ? amount * 1000 : amount * 250;
     return {
       type: "health",
-      title: `${n} ${n === 1 ? "glass" : "glasses"} of water`,
+      title: `${formatLitres(ml)} L of water`,
       page: "health",
       dest: "Health · water",
       detail: "Updates the water tile and the Water habit",
       tone: "sky",
       commit: () => {
         healthStore.update((s) => {
-          const goal = waterGoal(s.water);
-          return { ...s, water: { ...s.water, goal, glasses: Math.min(goal + 6, s.water.glasses + n), last: now.getHours() * 60 + now.getMinutes() } };
+          const water = waterForToday(s.water, now);
+          return { ...s, water: { ...water, ml: Math.min(water.goalMl + WATER_BOTTLE_ML, water.ml + ml), last: now.getHours() * 60 + now.getMinutes() } };
         });
-        return `${n} ${n === 1 ? "glass" : "glasses"} logged in Health`;
+        return `${formatLitres(ml)} L logged in Health`;
       },
     };
   }
@@ -319,4 +321,4 @@ export function route(raw: string, force: CaptureType = "auto", now = new Date()
   };
 }
 
-export const EXAMPLES = ["Call mum tomorrow at 6", "Coffee $4.50", "Read 20 pages", "Yoga every Monday at 7", "Book flights by Friday", "Feeling great today", "2 glasses of water", "Note: ask Leo about the brief"];
+export const EXAMPLES = ["Call mum tomorrow at 6", "Coffee $4.50", "Read 20 pages", "Yoga every Monday at 7", "Book flights by Friday", "Feeling great today", "1 bottle of water", "Note: ask Leo about the brief"];

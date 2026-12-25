@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Check,
   Droplets,
@@ -15,7 +15,7 @@ import {
   Sun,
   BedDouble,
 } from "lucide-react";
-import { healthStore, PLATE_GOAL, sleepHours, waterGoal, type HealthState } from "./data/health";
+import { formatLitres, healthStore, normalizeWater, waterForToday, PLATE_GOAL, sleepHours, WATER_BOTTLE_ML, WATER_GOAL_ML, type HealthState } from "./data/health";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const groceries = [
@@ -28,6 +28,24 @@ const tones = ["#0e9f6e", "#e5486a", "#f5a700", "#7c5cff"];
 export default function HealthPage() {
   const [health, setHealth] = useState<HealthState>(() => healthStore.get());
 
+  useEffect(() => {
+    const checkNewDay = () => {
+      const current = healthStore.get();
+      const water = waterForToday(current.water);
+      if (water.date !== current.water.date) {
+        healthStore.update((s) => ({ ...s, water }));
+        setHealth(healthStore.get());
+      }
+    };
+    const timer = window.setInterval(checkNewDay, 60_000);
+    const onFocus = () => checkNewDay();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+
   const update = (fn: (s: HealthState) => HealthState) =>
     healthStore.update((s) => {
       const next = fn(s);
@@ -35,11 +53,11 @@ export default function HealthPage() {
       return next;
     });
 
-  const dailyWaterGoal = waterGoal(health.water);
+  const dailyWaterGoal = WATER_GOAL_ML;
   const workoutTotal = Math.max(1, health.workout.exercises.reduce((n, e) => n + e.sets, 0));
   const workoutDone = health.workout.exercises.reduce((n, e) => n + Math.min(e.done, e.sets), 0);
   const plateTotal = Object.values(health.plate).reduce((a, b) => a + b, 0);
-  const waterPct = Math.min(100, (health.water.glasses / dailyWaterGoal) * 100);
+  const waterPct = Math.min(100, (health.water.ml / dailyWaterGoal) * 100);
   const stepsPct = Math.min(100, (health.steps.today / Math.max(1, health.steps.goal)) * 100);
   const gymPct = Math.min(100, (workoutDone / workoutTotal) * 100);
   const sleepValue = sleepHours(health.sleep.bed, health.sleep.wake);
@@ -49,18 +67,16 @@ export default function HealthPage() {
   const sleepHistory = (health.sleep as HealthState["sleep"] & { week?: number[] }).week ?? [];
   const boughtCount = health.bought.length;
 
-  const addGlass = () =>
-    update((s) => ({
-      ...s,
-      water: {
-        ...s.water,
-        glasses: s.water.glasses + 1,
-        last: new Date().getHours() * 60 + new Date().getMinutes(),
-      },
-    }));
+  const addWater = (amount: number) =>
+    update((s) => {
+      const water = normalizeWater(s.water);
+      const now = new Date();
+      const todayWater = waterForToday(water, now);
+      return { ...s, water: { ...todayWater, ml: Math.min(todayWater.goalMl + todayWater.bottleMl, todayWater.ml + amount), last: now.getHours() * 60 + now.getMinutes() } };
+    });
 
-  const setWater = (count: number) =>
-    update((s) => ({ ...s, water: { ...s.water, glasses: count } }));
+  const setWater = (ml: number) =>
+    update((s) => ({ ...s, water: { ...waterForToday(s.water), ml } }));
 
   const logWalk = () =>
     update((s) => ({
@@ -121,13 +137,13 @@ export default function HealthPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <RingStat icon={<Droplets />} value={`${health.water.glasses}/${dailyWaterGoal}`} label="Water" percent={waterPct} tone="#2299dc" />
+          <RingStat icon={<Droplets />} value={`${formatLitres(health.water.ml)}/${formatLitres(dailyWaterGoal)} L`} label="Water" percent={waterPct} tone="#2299dc" />
           <RingStat icon={<Footprints />} value={`${(health.steps.today / 1000).toFixed(1)}k`} label="Steps" percent={stepsPct} tone="#0e9f6e" />
           <RingStat icon={<Dumbbell />} value={`${workoutDone}/${workoutTotal}`} label="Gym" percent={gymPct} tone="#e5486a" />
           <RingStat icon={<Moon />} value={`${sleepValue}h`} label="Sleep" percent={sleepPct} tone="#7c5cff" />
           <div className="dl-card min-w-[104px] rounded-2xl px-4 py-2.5 text-center">
             <p className="dl-display text-3xl leading-none">{ringAverage}%</p>
-            <p className="mt-1 text-[10px] text-[var(--dl-ink-3)]">of today's rings</p>
+            <p className="mt-1 text-[10px] text-[var(--dl-ink-3)]">of today&apos;s rings</p>
           </div>
         </div>
       </header>
@@ -136,43 +152,61 @@ export default function HealthPage() {
       <div className="grid gap-5 xl:grid-cols-[minmax(280px,.8fr)_minmax(0,2fr)]">
         <section className="dl-card flex min-h-[620px] flex-col p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
-            <Head icon={<Droplets />} tone="sky" title="Water" sub={`${health.water.glasses} of ${dailyWaterGoal} glasses`} />
+            <Head icon={<Droplets />} tone="sky" title="Water" sub={`${formatLitres(health.water.ml)} L of ${formatLitres(dailyWaterGoal)} L`} />
             <button
-              onClick={() => setWater(Math.max(0, health.water.glasses - 1))}
-              disabled={health.water.glasses <= 0}
+              onClick={() => setWater(Math.max(0, health.water.ml - WATER_BOTTLE_ML))}
+              disabled={health.water.ml <= 0}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--dl-border)] px-3 py-2 text-xs font-semibold text-[var(--dl-ink-2)] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Undo2 size={14} /> Undo
+              <Undo2 size={14} /> Undo 1 L
             </button>
           </div>
 
           <button
-            onClick={addGlass}
-            aria-label="Log a glass of water"
+            onClick={() => addWater(WATER_BOTTLE_ML)}
+            aria-label="Log a 1 litre bottle of water"
             className="group relative mx-auto my-auto flex w-full max-w-[240px] flex-col items-center rounded-3xl py-5 transition hover:-translate-y-1"
           >
             <span className="absolute right-0 top-1 rounded-full bg-sky-500 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-sky-200 transition group-hover:bg-sky-600">
-              Time for a glass
+              Log a 1 L bottle
             </span>
-            <WaterBottle percent={waterPct} ml={health.water.glasses * 250} />
+            <WaterBottle percent={waterPct} ml={health.water.ml} />
           </button>
 
-          <div className="mt-4 flex justify-center gap-2">
-            {Array.from({ length: dailyWaterGoal }, (_, i) => (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {Array.from({ length: dailyWaterGoal / 500 }, (_, i) => {
+              const amount = (i + 1) * 500;
+              return (
               <button
                 key={i}
-                onClick={() => setWater(i + 1)}
-                aria-label={`Set water to ${i + 1} glasses`}
-                className={`h-5 w-4 rounded-b-full rounded-t-[70%] transition ${i < health.water.glasses ? "bg-sky-500" : "bg-slate-100 hover:bg-sky-100"
-                  }`}
+                onClick={() => setWater(amount)}
+                aria-label={`Set water intake to ${formatLitres(amount)} litres`}
+                title={`${formatLitres(amount)} L`}
+                className={`h-5 w-8 rounded-full text-[8px] font-bold transition ${health.water.ml >= amount ? "bg-sky-500 text-white" : "bg-slate-100 text-slate-500 hover:bg-sky-100"}`}
               />
-            ))}
+              );
+            })}
           </div>
           <p className="mt-3 text-center text-xs text-[var(--dl-ink-3)]">
-            {health.water.last != null
-              ? `Last glass ${formatMinutes(health.water.last)} · tap the bottle for another`
-              : "Tap the bottle whenever you finish a glass"}
+            {health.water.last > 0
+              ? `Last bottle ${formatMinutes(health.water.last)} · tap the bottle to log 1 L`
+              : "Tap the bottle whenever you finish 1 L"}
           </p>
+          <div className="mt-5 border-t border-[var(--dl-border)] pt-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold text-[var(--dl-ink-2)]">Daily water log</p>
+              <span className="text-[10px] text-[var(--dl-ink-3)]">Today · {formatLitres(health.water.ml)} L</span>
+            </div>
+            {health.water.history.length ? (
+              <div className="mt-2 max-h-28 space-y-1 overflow-y-auto">
+                {health.water.history.slice(0, 7).map((entry) => (
+                  <div key={entry.date} className="flex justify-between text-xs text-[var(--dl-ink-3)]">
+                    <span>{formatWaterDate(entry.date)}</span><span>{formatLitres(entry.ml)} L</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="mt-2 text-[11px] text-[var(--dl-ink-3)]">Previous days will appear here.</p>}
+          </div>
         </section>
 
         <section className="dl-card min-h-[620px] p-5 sm:p-6">
@@ -406,7 +440,7 @@ function WaterBottle({ percent, ml }: { percent: number; ml: number }) {
   const fillHeight = 204 * Math.max(0, Math.min(100, percent)) / 100;
   const waterTop = 318 - fillHeight;
   return (
-    <svg viewBox="0 0 160 370" className="mt-10 h-[340px] w-auto max-w-full" role="img" aria-label={`${ml} millilitres of water logged`}>
+    <svg viewBox="0 0 160 370" className="mt-10 h-[340px] w-auto max-w-full" role="img" aria-label={`1 litre bottle, ${formatLitres(ml)} litres logged today`}>
       <defs>
         <clipPath id="water-bottle-clip">
           <path d="M57 48h46v37c0 10 8 16 17 24 15 15 22 34 22 59v137c0 22-14 35-35 35H53c-21 0-35-13-35-35V168c0-25 7-44 22-59 9-8 17-14 17-24z" />
@@ -425,7 +459,7 @@ function WaterBottle({ percent, ml }: { percent: number; ml: number }) {
       </g>
       <path d="M39 153v143" stroke="white" strokeWidth="5" strokeLinecap="round" opacity=".65" />
       <path d="M119 178h13M119 230h13M119 282h13" stroke="white" strokeWidth="2" strokeLinecap="round" opacity=".7" />
-      <text x="80" y="225" textAnchor="middle" fill="#17233a" fontSize="27" fontFamily="Georgia,serif">{ml} ml</text>
+      <text x="80" y="225" textAnchor="middle" fill="#17233a" fontSize="27" fontFamily="Georgia,serif">{formatLitres(ml)} L</text>
       <circle cx="63" cy="326" r="3" fill="#dff7ff" />
       <circle cx="87" cy="338" r="2.5" fill="#dff7ff" />
     </svg>
@@ -600,6 +634,12 @@ function formatClock(value: number) {
 
 function formatMinutes(value: number) {
   return formatClock(value);
+}
+
+function formatWaterDate(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 }
 
 function formatDuration(value: number) {

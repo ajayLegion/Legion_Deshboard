@@ -1,10 +1,10 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookOpen, Cake, Droplet, Footprints, Plane, Plus, Wallet } from "lucide-react";
+import { Cake, Droplet, Footprints, Plane, Plus, Wallet } from "lucide-react";
 import { CountUp, burst, stagger } from "./motion";
 import { TONE } from "./store";
-import { healthStore, healthSummary, waterGoal } from "./data/health";
+import { healthStore, healthSummary, waterForToday, WATER_BOTTLE_ML, formatLitres } from "./data/health";
 // import { libraryStore, librarySummary, readPages, hasCover } from "./data/library";
 import { CURRENCY, moneyStore, moneySummary } from "./data/money";
 import { plansStore, plansSummary } from "./data/plans";
@@ -14,7 +14,10 @@ type Go = (v: "health" | "library" | "money" | "plans" | "family") => void;
 
 export function sip() {
   const d = new Date();
-  healthStore.update((s) => ({ ...s, water: { ...s.water, goal: waterGoal(s.water), glasses: Math.min(waterGoal(s.water) + 4, s.water.glasses + 1), last: d.getHours() * 60 + d.getMinutes() } }));
+  healthStore.update((s) => {
+    const water = waterForToday(s.water, d);
+    return { ...s, water: { ...water, ml: Math.min(water.goalMl + WATER_BOTTLE_ML, water.ml + WATER_BOTTLE_ML), last: d.getHours() * 60 + d.getMinutes() } };
+  });
 }
 
 function SmallAction({ tone, onClick, label, children }: { tone: keyof typeof TONE; onClick: (e: React.MouseEvent) => void; label: string; children: React.ReactNode }) {
@@ -108,9 +111,6 @@ export default function LifeRow({ go }: { go: Go }) {
   const m = moneySummary(ms);
   const p = plansSummary(ps);
   const f = familySummary(fs);
-  const left = Math.round(m.leftToday);
-
-  const spent = Math.max(0, m.dailyBudget - m.leftToday);
   // const book = l.current;
   // const cover = book && hasCover(book.id) ? `${"https://smartduke.studio/demo/day-planner"}/covers/${book.id}.webp` : null;
 
@@ -127,17 +127,17 @@ export default function LifeRow({ go }: { go: Go }) {
             tone="sky"
             onClick={(e) => {
               sip();
-              burst(e.clientX, e.clientY, { count: 8, word: h.glasses + 1 >= h.glassGoal ? "Hydrated!" : undefined });
+              burst(e.clientX, e.clientY, { count: 8, word: h.waterMl + h.bottleMl >= h.waterGoalMl ? "Hydrated!" : undefined });
             }}
-            label="Drink a glass"
+            label="Log a 1 litre bottle of water"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
           </SmallAction>
         }
-        value={<CountUp value={h.glasses} />}
-        unit={`/ ${h.glassGoal} glasses`}
-        sub={h.glasses >= h.glassGoal ? "Goal reached" : `${h.glassGoal - h.glasses} more to go`}
-        pct={h.glasses / h.glassGoal}
+        value={formatLitres(h.waterMl)}
+        unit={`/ ${formatLitres(h.waterGoalMl)} L`}
+        sub={h.waterMl >= h.waterGoalMl ? "Goal reached" : `${formatLitres(h.waterGoalMl - h.waterMl)} L to go`}
+        pct={h.waterMl / h.waterGoalMl}
       />
 
       <Tile
@@ -189,18 +189,12 @@ export default function LifeRow({ go }: { go: Go }) {
         onOpen={() => go("money")}
         label="Spending, open Money"
         icon={<Wallet className="h-4 w-4" />}
-        tone={left < 0 ? "coral" : "sun"}
-        title="Left today"
-        value={
-          <>
-            {left < 0 ? "−" : ""}
-            {CURRENCY}
-            <CountUp value={Math.abs(left)} />
-          </>
-        }
-        unit={`of ${CURRENCY}${Math.round(m.dailyBudget)}`}
-        sub={m.nextBill ? `${m.nextBill.name} due ${m.nextBill.days === 0 ? "today" : `in ${m.nextBill.days}d`}` : "No bills due"}
-        pct={spent / Math.max(1, m.dailyBudget)}
+        tone="sun"
+        title="Spent today"
+        value={<>{CURRENCY}<CountUp value={Math.round(m.spentToday)} /></>}
+        unit="today"
+        sub={m.nextBill ? `${m.nextBill.name} due ${m.nextBill.days === 0 ? "today" : `in ${m.nextBill.days}d`}` : "Card and loan activity included"}
+        pct={0}
       />
 
       <Tile

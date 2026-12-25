@@ -28,7 +28,7 @@ export interface Meal {
 
 export interface HealthState {
   v: 1;
-  water: { glasses: number; goal: number; last: number }; // last sip, minutes from midnight
+  water: { ml: number; goalMl: number; bottleMl: number; last: number; date: string; history: { date: string; ml: number }[] }; // daily intake and last bottle, minutes from midnight
   workout: { name: string; exercises: Exercise[] };
   trainedThisWeek: Partial<Record<Muscle, string[]>>; // earlier days this week
   steps: { today: number; goal: number; week: number[] }; // Mon..Sun, today live
@@ -39,10 +39,55 @@ export interface HealthState {
 }
 
 export const PLATE_GOAL = { veg: 3, protein: 2, grains: 2, fruit: 2 };
+export const WATER_GOAL_ML = 2500;
+export const WATER_BOTTLE_ML = 1000;
+
+export function localDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function normalizeWater(value: unknown): HealthState["water"] {
+  const water = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const ml = Number(water.ml);
+  const glasses = Number(water.glasses);
+  const last = Number(water.last);
+  const date = typeof water.date === "string" ? water.date : localDateKey();
+  const history = Array.isArray(water.history)
+    ? water.history.filter((entry): entry is { date: string; ml: number } =>
+        !!entry && typeof entry === "object" && typeof (entry as { date?: unknown }).date === "string" && Number.isFinite(Number((entry as { ml?: unknown }).ml)),
+      )
+    : [];
+  return {
+    ml: Number.isFinite(ml) && ml >= 0 ? ml : Number.isFinite(glasses) && glasses > 0 ? glasses * 250 : 0,
+    goalMl: WATER_GOAL_ML,
+    bottleMl: WATER_BOTTLE_ML,
+    last: Number.isFinite(last) ? last : 0,
+    date,
+    history,
+  };
+}
+
+export function waterForToday(value: unknown, now = new Date()): HealthState["water"] {
+  const water = normalizeWater(value);
+  const today = localDateKey(now);
+  if (water.date === today) return water;
+  const history = water.date < today
+    ? [...water.history.filter((entry) => entry.date !== water.date), { date: water.date, ml: water.ml }]
+    : water.history;
+  return { ...water, ml: 0, last: 0, date: today, history: history.sort((a, b) => b.date.localeCompare(a.date)) };
+}
+
+export function formatLitres(ml: number) {
+  const places = ml % 1000 === 0 ? 0 : ml % 100 === 0 ? 1 : 2;
+  return (ml / 1000).toFixed(places).replace(/\.0$/, "").replace(/(\.\d)0$/, "$1");
+}
 
 export const SEED: HealthState = {
   v: 1,
-  water: { glasses: 0, goal: 8, last: 0 },
+  water: { ml: 0, goalMl: WATER_GOAL_ML, bottleMl: WATER_BOTTLE_ML, last: 0, date: localDateKey(), history: [] },
   workout: { name: "", exercises: [] },
   trainedThisWeek: {},
   steps: { today: 0, goal: 10000, week: [] },
@@ -53,17 +98,19 @@ export const SEED: HealthState = {
 
 export const healthStore = registerStore<HealthState>("planner_health_v2", SEED);
 
-/** Old or partially saved records can contain a zero water goal. */
-export function waterGoal(water: HealthState["water"]) {
-  return Number.isFinite(water.goal) && water.goal > 0 ? water.goal : SEED.water.goal;
+const savedWater = waterForToday(healthStore.get().water);
+const liveWater = healthStore.get().water;
+if (JSON.stringify(liveWater) !== JSON.stringify(savedWater)) {
+  healthStore.update((state) => ({ ...state, water: savedWater }));
 }
 
 export function healthSummary(s: HealthState) {
   const workoutTotal = s.workout.exercises.reduce((n, e) => n + e.sets, 0);
   const workoutDone = s.workout.exercises.reduce((n, e) => n + Math.min(e.done, e.sets), 0);
   return {
-    glasses: s.water.glasses,
-    glassGoal: waterGoal(s.water),
+    waterMl: normalizeWater(s.water).ml,
+    waterGoalMl: WATER_GOAL_ML,
+    bottleMl: WATER_BOTTLE_ML,
     steps: s.steps.today,
     stepGoal: s.steps.goal,
     sleepHours: sleepHours(s.sleep.bed, s.sleep.wake),

@@ -7,7 +7,7 @@ import type { Tone } from "../store";
 export const CURRENCY = "₹";
 export const money = (n: number, dp = 0) => `${n < 0 ? "-" : ""}${CURRENCY}${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
 
-export type Cat = "food" | "transport" | "fun" | "home" | "health" | "shopping";
+export type Cat = "food" | "transport" | "fun" | "home" | "health" | "shopping" | "education";
 
 export const CATS: Record<Cat, { label: string; tone: Tone; color: string }> = {
   food: { label: "Food", tone: "coral", color: "#e5486a" },
@@ -16,6 +16,7 @@ export const CATS: Record<Cat, { label: string; tone: Tone; color: string }> = {
   home: { label: "Home", tone: "sun", color: "#f5a700" },
   health: { label: "Health", tone: "green", color: "#0e9f6e" },
   shopping: { label: "Shopping", tone: "pink", color: "#e0559b" },
+  education: { label: "Education", tone: "blue", color: "#2f45d6" },
 };
 
 export interface Jar {
@@ -47,17 +48,62 @@ export interface Bill {
   paidMonth: string | null; // "2026-12" when paid this month
 }
 
+export interface CreditCard {
+  id: string;
+  name: string;
+  issuer: string;
+  balance: number;
+  limit: number;
+  dueDay: number | null;
+  minimumPayment: number;
+  cycleStartDate?: string;
+  cycleDays?: number;
+  graceDays?: number;
+  interestRate?: number;
+  transactions?: CreditTransaction[];
+}
+
+export interface CreditTransaction {
+  id: string;
+  type: "purchase" | "payment" | "interest" | "fee";
+  amount: number;
+  date: string;
+  note: string;
+  category?: Cat;
+}
+
+export interface LoanInstallment {
+  id: string;
+  dueDate: string;
+  amount: number;
+  principal: number;
+  paid: boolean;
+  paidDate?: string;
+}
+
+export interface Loan {
+  id: string;
+  name: string;
+  lender: string;
+  balance: number;
+  monthlyPayment: number;
+  dueDay: number | null;
+  interestRate: number;
+  schedule: LoanInstallment[];
+}
+
 export interface MoneyState {
-  dailyBudget: number;
   jars: Jar[];
   spends: Spend[];
   bills: Bill[];
+  creditCards: CreditCard[];
+  loans: Loan[];
   months: { m: string; spent: number }[]; // last 6 months, oldest first
   monthBudget: number;
 }
 
 export const SEED: MoneyState = {
-  dailyBudget: 0, monthBudget: 0, jars: [], spends: [], bills: [], months: [],
+  monthBudget: 0, jars: [], spends: [], bills: [], creditCards: [], loans: [], months: [],
 };
 
 export const moneyStore = registerStore<MoneyState>("planner_money_v2", SEED);
@@ -101,7 +147,7 @@ export function spentToday(s: MoneyState, date = moneyDateKey()) {
 
 /** Small summary for the Today page. */
 export function moneySummary(s: MoneyState, now = new Date()) {
-  const leftToday = s.dailyBudget - spentToday(s);
+  const spent = spentToday(s);
   const upcoming = s.bills
     .filter((b) => !isPaid(b, now))
     .map((b) => ({ name: b.name, days: daysUntil(b.day, now), amount: b.amount }))
@@ -109,15 +155,14 @@ export function moneySummary(s: MoneyState, now = new Date()) {
   const goal = s.jars.reduce((n, j) => n + j.goal, 0);
   const saved = s.jars.reduce((n, j) => n + Math.min(j.saved, j.goal), 0);
   return {
-    leftToday,
-    dailyBudget: s.dailyBudget,
+    spentToday: spent,
     nextBill: upcoming[0] ?? null,
     savedPct: goal ? Math.round((saved / goal) * 100) : 0,
   };
 }
 
 /** This month's spending by category, based on logged receipts. */
-export const MONTH_BASE: Record<Cat, number> = { food: 0, transport: 0, fun: 0, home: 0, health: 0, shopping: 0 };
+export const MONTH_BASE: Record<Cat, number> = { food: 0, transport: 0, fun: 0, home: 0, health: 0, shopping: 0, education: 0 };
 export function monthByCat(s: MoneyState, month = monthKey()) {
   const out = { ...MONTH_BASE };
   s.spends.filter((x) => !x.date || x.date.slice(0, 7) === month).forEach((x) => (out[x.cat] += x.amount));

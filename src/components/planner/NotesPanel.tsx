@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Clock3, NotebookPen, PanelRightClose, X } from "lucide-react";
 import { TONE, fmt, uid, update, type DayState } from "./store";
 import { burst } from "./motion";
-import { healthStore, healthSummary } from "./data/health";
+import { formatLitres, healthStore, healthSummary } from "./data/health";
 
 /** Four small rings: how today is going, from every page's data. */
 function SoFar({ s }: { s: DayState }) {
@@ -13,7 +13,7 @@ function SoFar({ s }: { s: DayState }) {
   const h = healthSummary(hs ?? healthStore.get());
   const day = (new Date().getDay() + 6) % 7;
   const rings = [
-    { k: "Water", v: h.glasses / h.glassGoal, label: `${h.glasses}/${h.glassGoal}`, c: "#1d8fe1" },
+    { k: "Water", v: h.waterMl / h.waterGoalMl, label: `${formatLitres(h.waterMl)}/${formatLitres(h.waterGoalMl)} L`, c: "#1d8fe1" },
     { k: "Steps", v: h.steps / h.stepGoal, label: `${(h.steps / 1000).toFixed(1)}k`, c: "#0e9f6e" },
     { k: "Focus", v: s.focus.done / s.focus.goal, label: `${s.focus.done}/${s.focus.goal}`, c: "#7c5cff" },
     { k: "Habits", v: s.habits.filter((x) => x.week[day]).length / Math.max(1, s.habits.length), label: `${s.habits.filter((x) => x.week[day]).length}/${s.habits.length}`, c: "#e5486a" },

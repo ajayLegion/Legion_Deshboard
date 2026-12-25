@@ -14,7 +14,6 @@
 import { fmt, update as updateDay, uid, type Tone } from "./store";
 import { calendarStore, iso, type Kind } from "./data/calendar";
 import { CURRENCY, recordSpend, type Cat } from "./data/money";
-import { readPages } from "./data/library";
 import { formatLitres, healthStore, waterForToday, WATER_BOTTLE_ML } from "./data/health";
 import { plansStore } from "./data/plans";
 import { familyStore } from "./data/family";

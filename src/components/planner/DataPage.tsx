@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Database, Pencil, Trash2, X } from "lucide-react";
+import { Check, Cloud, Database, Pencil, Trash2, X } from "lucide-react";
 import { clearDay, update as updateDay, type DayState } from "./store";
 import { calendarStore } from "./data/calendar";
 import { familyStore } from "./data/family";
@@ -10,6 +10,7 @@ import { journalStore } from "./data/journal";
 import { moneyStore } from "./data/money";
 import { plansStore } from "./data/plans";
 import { reviewStore } from "./data/review";
+import { useFirebaseSyncStatus } from "./firebaseSyncStatus";
 
 const dataPages = [
   { key: "planner_day_v2", page: "Today", clear: clearDay, save: (value: unknown) => updateDay(() => value as DayState) },
@@ -26,6 +27,7 @@ const dataPages = [
 type SavedData = Record<string, string | null>;
 
 export default function DataPage() {
+  const sync = useFirebaseSyncStatus();
   const [saved, setSaved] = useState<SavedData>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -84,6 +86,14 @@ export default function DataPage() {
           <p className="mt-2 text-[13px] text-[var(--dl-ink-2)]">View the data saved by each page or remove that page’s saved data.</p>
         </div>
       </header>
+
+      <div role="status" aria-live="polite" className={`flex items-center gap-3 rounded-2xl border p-4 ${sync.state === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-[var(--dl-line)] bg-[var(--dl-surface)] text-[var(--dl-ink-2)]"}`}>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dl-surface-2)] text-[var(--dl-ink-2)]"><Cloud className="h-5 w-5" /></span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[var(--dl-ink)]">Firebase cloud sync</p>
+          <p className="mt-0.5 break-words text-xs">{sync.state === "error" ? `Sync failed: ${sync.message}` : sync.state === "syncing" ? "Syncing planner data…" : "Planner data is synced."}</p>
+        </div>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         {dataPages.map(({ key, page, clear, save: saveData }) => {

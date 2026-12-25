@@ -48,7 +48,7 @@ export default function FirebaseAccess() {
         if (Object.keys(localStores).length > 0) {
           setFirebaseSyncStatus("syncing");
           try {
-            await setDoc(ref, { stores: localStores, updatedAt: Date.now() }, { merge: true });
+            await setDoc(ref, { stores: localStores, updatedAt: Date.now() });
             setFirebaseSyncStatus("synced");
           } catch (reason) {
             setFirebaseSyncStatus("error", reason instanceof Error ? reason.message : "Could not save planner data.");
@@ -80,7 +80,7 @@ export default function FirebaseAccess() {
       if (timer) window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         const stores = readLocalStores();
-        void setDoc(ref, { stores, updatedAt: Date.now() }, { merge: true }).then(() => {
+        void setDoc(ref, { stores, updatedAt: Date.now() }).then(() => {
           if (version === editVersion) {
             dirty = false;
             setFirebaseSyncStatus("synced");

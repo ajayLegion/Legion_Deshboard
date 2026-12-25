@@ -12,11 +12,15 @@ function SoFar({ s }: { s: DayState }) {
   const hs = healthStore.use();
   const h = healthSummary(hs ?? healthStore.get());
   const day = (new Date().getDay() + 6) % 7;
+  const progress = (value: number, goal: number) => {
+    const ratio = goal > 0 ? value / goal : 0;
+    return Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+  };
   const rings = [
-    { k: "Water", v: h.waterMl / h.waterGoalMl, label: `${formatLitres(h.waterMl)}/${formatLitres(h.waterGoalMl)} L`, c: "#1d8fe1" },
-    { k: "Steps", v: h.steps / h.stepGoal, label: `${(h.steps / 1000).toFixed(1)}k`, c: "#0e9f6e" },
-    { k: "Focus", v: s.focus.done / s.focus.goal, label: `${s.focus.done}/${s.focus.goal}`, c: "#7c5cff" },
-    { k: "Habits", v: s.habits.filter((x) => x.week[day]).length / Math.max(1, s.habits.length), label: `${s.habits.filter((x) => x.week[day]).length}/${s.habits.length}`, c: "#e5486a" },
+    { k: "Water", v: progress(h.waterMl, h.waterGoalMl), label: `${formatLitres(h.waterMl)}/${formatLitres(h.waterGoalMl)} L`, c: "#1d8fe1" },
+    { k: "Steps", v: progress(h.steps, h.stepGoal), label: `${(h.steps / 1000).toFixed(1)}k`, c: "#0e9f6e" },
+    { k: "Focus", v: progress(s.focus.done, s.focus.goal), label: `${s.focus.done}/${s.focus.goal}`, c: "#7c5cff" },
+    { k: "Habits", v: progress(s.habits.filter((x) => x.week[day]).length, s.habits.length), label: `${s.habits.filter((x) => x.week[day]).length}/${s.habits.length}`, c: "#e5486a" },
   ];
   return (
     <>
@@ -32,7 +36,7 @@ function SoFar({ s }: { s: DayState }) {
                   cx="22" cy="22" r="17" fill="none" stroke={r.c} strokeWidth="5" strokeLinecap="round"
                   strokeDasharray={C}
                   initial={{ strokeDashoffset: C }}
-                  animate={{ strokeDashoffset: C * (1 - Math.min(1, r.v)) }}
+                  animate={{ strokeDashoffset: C * (1 - r.v) }}
                   transition={{ delay: 0.3 + i * 0.1, duration: 1, ease: [0.22, 1, 0.36, 1] }}
                 />
               </svg>

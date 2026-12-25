@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, type User } from "firebase/auth";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
-import { Cloud, LogOut } from "lucide-react";
+import { Cloud } from "lucide-react";
 import { firebaseAuth, firebaseDb, firebaseConfigured } from "./firebase";
 
 const DATA_KEYS = ["planner_day_v2", "planner_calendar_v2", "planner_plans_v2", "planner_health_v2", "planner_money_v2", "planner_family_v2", "planner_journal_v2", "planner_review_v2", "planner_library_v2"];
@@ -56,7 +56,7 @@ export default function FirebaseAccess() {
   }, [user]);
   if (!firebaseConfigured) return <div className="fixed bottom-4 right-4 z-50 rounded-2xl border bg-white px-4 py-3 text-xs shadow-lg">Add Firebase values to <code>.env.local</code></div>;
   if (!ready) return null;
-  if (user) return <button title={`Signed in as ${user.email ?? user.uid}`} onClick={() => firebaseAuth && signOut(firebaseAuth)} className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 rounded-full border bg-white px-3 py-2 text-xs shadow-lg"><Cloud size={15} /> Synced <LogOut size={13} /></button>;
+  if (user) return null;
   const submit = async (create: boolean) => {
     if (!firebaseAuth) return;
     setBusy(true); setError("");

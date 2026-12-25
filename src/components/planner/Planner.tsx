@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, CalendarDays, Cloud, CloudRain, CloudSnow, Database, HeartPulse, House, Moon, MoonStar, Mountain, NotebookPen, PenLine, Plus, Search, Sun, Sunrise, Sunset, SunMoon, Sparkles, Users, Wallet, X, Check, Droplets, Footprints, Target, BookMarked, Receipt, CalendarClock, Plane, Flower2 } from "lucide-react";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { BookOpen, CalendarDays, Cloud, CloudRain, CloudSnow, Database, HeartPulse, House, LogOut, Moon, MoonStar, Mountain, NotebookPen, PenLine, Plus, Search, Sun, Sunrise, Sunset, SunMoon, Sparkles, Users, Wallet, X, Check, Droplets, Footprints, Target, BookMarked, Receipt, CalendarClock, Plane, Flower2 } from "lucide-react";
 import CalendarPage from "./CalendarPage";
 import MoneyPage from "./MoneyPage";
 import HealthPage from "./HealthPage";
 import JournalPage from "./JournalPage";
 import DataPage from "./DataPage";
 import FirebaseAccess from "./FirebaseAccess";
+import { firebaseAuth } from "./firebase";
 import PlansPage from "./PlansPage";
 import DayDial from "./DayDial";
 import CommandBar, { type Command } from "./CommandBar";
@@ -325,6 +327,12 @@ export default function Planner() {
   const s = useDay();
   const now = useClock();
   const [view, setViewState] = useState<View>("today");
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  useEffect(() => {
+    if (!firebaseAuth) return;
+    return onAuthStateChanged(firebaseAuth, (user) => setSignedInEmail(user?.email ?? (user ? "Signed in" : null)));
+  }, []);
+  const logOut = () => { if (firebaseAuth) void signOut(firebaseAuth); };
 
   // The page lives in the URL hash so refresh and back work.
   useEffect(() => {
@@ -473,6 +481,7 @@ export default function Planner() {
             );
           })}
           <div className="flex-1" />
+          {signedInEmail && <button onClick={logOut} title={`Log out (${signedInEmail})`} aria-label="Log out" className="flex h-11 w-11 items-center justify-center rounded-2xl text-[var(--dl-ink-3)] hover:bg-[var(--dl-surface-2)] hover:text-[var(--dl-primary)]"><LogOut className="h-[18px] w-[18px]" /></button>}
           <button onClick={toggleTheme} title={dark ? "Light mode" : "Dark mode"} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} className="flex h-11 w-11 items-center justify-center rounded-2xl text-[var(--dl-ink-3)] hover:bg-[var(--dl-surface-2)]">
             {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
           </button>
@@ -553,6 +562,7 @@ export default function Planner() {
             </button>
           );
         })}
+        {signedInEmail && <button onClick={logOut} title={`Log out (${signedInEmail})`} aria-label="Log out" className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[9px] font-semibold tracking-tight text-[var(--dl-ink-3)]"><LogOut className="h-5 w-5" />Log out</button>}
       </nav>
     </div>
   );

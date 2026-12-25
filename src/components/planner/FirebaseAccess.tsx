@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, type User } from "firebase/auth";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
-import { Cloud } from "lucide-react";
+import { ArrowRight, Cloud, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { firebaseAuth, firebaseDb, firebaseConfigured } from "./firebase";
 
 const DATA_KEYS = ["planner_day_v2", "planner_calendar_v2", "planner_plans_v2", "planner_health_v2", "planner_money_v2", "planner_family_v2", "planner_journal_v2", "planner_review_v2", "planner_library_v2"];
@@ -14,6 +14,7 @@ export default function FirebaseAccess() {
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -64,6 +65,147 @@ export default function FirebaseAccess() {
     catch (reason) { setError(reason instanceof Error ? reason.message : "Sign-in failed"); }
     finally { setBusy(false); }
   };
-  return <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/40 p-4"><section className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl"><Cloud className="mb-3 text-sky-600" /><h1 className="text-2xl font-semibold">Welcome Legion</h1><p className="mt-1 text-sm text-slate-500">No other users allowed</p><form onSubmit={(e) => { e.preventDefault(); void submit(false); }} className="mt-5 space-y-3"><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="w-full rounded-xl border p-3 text-sm" /><input required minLength={6} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full rounded-xl border p-3 text-sm" /><button disabled={busy} className="w-full rounded-xl bg-sky-600 p-3 text-sm font-semibold text-white">Sign in</button></form></section></div>;
+  return (
+    <main className="flex min-h-svh items-center bg-black px-5 py-10 text-white sm:px-8">
+
+      <div className="mx-auto grid w-full max-w-5xl items-center gap-12 lg:grid-cols-[1fr_440px] lg:gap-20">
+
+        {/* Left section */}
+        <div className="hidden max-w-lg lg:block">
+          <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] text-white">
+            
+          </div>
+
+       
+
+        
+
+          <div className="mt-10 flex items-center gap-3 text-sm text-white/50">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white">
+            
+            </span>
+            
+          </div>
+        </div>
+
+        {/* Login card */}
+        <section
+          aria-labelledby="login-title"
+          className="mx-auto w-full max-w-md rounded-3xl border border-white/10 bg-[#111111] p-6 shadow-2xl shadow-white/[0.02] sm:p-9"
+        >
+          <div className="mb-8 lg:hidden">
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] text-white">
+              <Cloud size={24} />
+            </div>
+
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
+              <Sparkles size={13} />
+              Private workspace
+            </p>
+          </div>
+
+          <div className="mb-7">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[11px] font-medium text-white/70">
+              <ShieldCheck size={14} />
+              Protected access
+            </div>
+
+            <h2 id="login-title" className="text-2xl font-semibold tracking-tight text-white">
+              Welcome back, Legion
+            </h2>
+
+          
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit(false);
+            }}
+            className="space-y-5"
+          >
+            <div>
+              <label htmlFor="planner-email" className="mb-2 block text-xs font-medium text-white/70">
+                legion ID
+              </label>
+
+              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black px-3.5 transition focus-within:border-white/50 focus-within:ring-4 focus-within:ring-white/[0.05]">
+                <Mail size={17} className="shrink-0 text-white/35" />
+
+                <input
+                  id="planner-email"
+                  required
+                  autoComplete="username"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter legion ID"
+                  className="min-w-0 w-full bg-transparent py-3.5 text-sm text-white outline-none placeholder:text-white/25"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="planner-password" className="mb-2 block text-xs font-medium text-white/70">
+                Password
+              </label>
+
+              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black px-3.5 transition focus-within:border-white/50 focus-within:ring-4 focus-within:ring-white/[0.05]">
+                <Lock size={17} className="shrink-0 text-white/35" />
+
+                <input
+                  id="planner-password"
+                  required
+                  minLength={6}
+                  autoComplete="current-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your Keyword"
+                  className="min-w-0 w-full bg-transparent py-3.5 text-sm text-white outline-none placeholder:text-white/25"
+                />
+
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((shown) => !shown)}
+                  className="rounded-md p-1 text-white/40 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-xl border border-white/20 bg-white/[0.05] px-3.5 py-3 text-sm leading-5 text-white/80"
+              >
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="group flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-black transition hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-50"
+            >
+              {busy ? "Signing in…" : "Sign in"}
+              {!busy && (
+                <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
+              )}
+            </button>
+          </form>
+
+          <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-5 text-[11px] text-white/35">
+            <span className="flex items-center gap-1.5">
+              <Lock size={12} />
+              Authorized account only
+            </span>
+            <span>LEGION · 2026</span>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
 }
-// {error && <p className="mt-3 text-xs text-rose-600">{error}</p>}

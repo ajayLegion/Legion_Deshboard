@@ -328,9 +328,13 @@ export default function Planner() {
   const now = useClock();
   const [view, setViewState] = useState<View>("today");
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(!firebaseAuth);
   useEffect(() => {
     if (!firebaseAuth) return;
-    return onAuthStateChanged(firebaseAuth, (user) => setSignedInEmail(user?.email ?? (user ? "Signed in" : null)));
+    return onAuthStateChanged(firebaseAuth, (user) => {
+      setSignedInEmail(user?.email ?? (user ? "Signed in" : null));
+      setAuthReady(true);
+    });
   }, []);
   const logOut = () => { if (firebaseAuth) void signOut(firebaseAuth); };
 
@@ -362,6 +366,8 @@ export default function Planner() {
     localStorage.setItem("planner_notes_shown", v ? "1" : "0");
   };
   const [closeOpen, setCloseOpen] = useState(false);
+
+  if (!authReady || !signedInEmail) return <FirebaseAccess />;
 
   if (!s || !now) {
     return (
@@ -440,7 +446,6 @@ export default function Planner() {
 
   return (
     <div className="flex h-full">
-      <FirebaseAccess />
       {/* Floating icon rail */}
       <aside className="hidden shrink-0 py-4 pl-4 md:flex">
         <div className="flex w-[68px] flex-col items-center gap-1.5 rounded-[26px] py-4" style={{ background: "var(--dl-surface)", boxShadow: "var(--dl-shadow)" }}>

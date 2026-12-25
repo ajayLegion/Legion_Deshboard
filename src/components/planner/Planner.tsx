@@ -448,6 +448,7 @@ export default function Planner() {
 
   return (
     <div className="flex h-full">
+      <FirebaseAccess />
       {/* Floating icon rail */}
       <aside className="hidden shrink-0 py-4 pl-4 md:flex">
         <div className="flex w-[68px] flex-col items-center gap-1.5 rounded-[26px] py-4" style={{ background: "var(--dl-surface)", boxShadow: "var(--dl-shadow)" }}>

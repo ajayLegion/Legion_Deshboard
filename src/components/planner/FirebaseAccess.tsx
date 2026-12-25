@@ -3,11 +3,21 @@
 import { useEffect, useState } from "react";
 import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, type User } from "firebase/auth";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Cloud, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { firebaseAuth, firebaseDb, firebaseConfigured } from "./firebase";
 
-const DATA_KEYS = ["planner_day_v2", "planner_calendar_v2", "planner_plans_v2", "planner_health_v2", "planner_money_v2", "planner_family_v2", "planner_journal_v2", "planner_review_v2", "planner_library_v2"];
+const DATA_KEYS = ["planner_day_v2", "planner_calendar_v2", "planner_plans_v2", "planner_health_v2", "planner_money_v2", "planner_family_v2", "planner_journal_v2", "planner_review_v2", "planner_library_v2", "dl-calendar-tasks-v1"];
 const path = (uid: string) => doc(firebaseDb!, "users", uid, "planner", "data");
+const readLocalStores = () => {
+  const stores: Record<string, string> = {};
+  for (const key of DATA_KEYS) {
+    const value = localStorage.getItem(key);
+    if (value !== null) stores[key] = value;
+  }
+  return stores;
+};
+const storesMatch = (a: Record<string, string>, b: Record<string, string>) =>
+  DATA_KEYS.every((key) => (a[key] ?? null) === (b[key] ?? null));
 
 export default function FirebaseAccess() {
   const [user, setUser] = useState<User | null>(null);
@@ -17,39 +27,74 @@ export default function FirebaseAccess() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [syncState, setSyncState] = useState<"syncing" | "synced" | "error">("syncing");
+  const [syncError, setSyncError] = useState("");
   useEffect(() => {
     if (!firebaseAuth) { queueMicrotask(() => setReady(true)); return; }
     return onAuthStateChanged(firebaseAuth, (value) => { setUser(value); setReady(true); });
   }, []);
   useEffect(() => {
     if (!user || !firebaseDb) return;
-    let applyingCloud = false;
-    let first = true;
+    let dirty = false;
+    let editVersion = 0;
     const ref = path(user.uid);
     const stop = onSnapshot(ref, async (snapshot) => {
-      if (applyingCloud) return;
-      if (!first) { first = false; return; }
-      first = false;
-      if (snapshot.exists() && snapshot.data().stores) {
-        if (sessionStorage.getItem(`planner-cloud-loaded-${user.uid}`) === "1") return;
-        applyingCloud = true;
-        const stores = snapshot.data().stores as Record<string, string>;
-        for (const key of DATA_KEYS) if (stores[key]) localStorage.setItem(key, stores[key]);
-        sessionStorage.setItem(`planner-cloud-loaded-${user.uid}`, "1");
-        window.location.reload();
+      if (dirty) return;
+      setSyncError("");
+      const localStores = readLocalStores();
+      const cloudStores = snapshot.exists() && snapshot.data().stores && typeof snapshot.data().stores === "object"
+        ? snapshot.data().stores as Record<string, string>
+        : {};
+      if (Object.keys(cloudStores).length === 0) {
+        if (Object.keys(localStores).length > 0) {
+          setSyncState("syncing");
+          try {
+            await setDoc(ref, { stores: localStores, updatedAt: Date.now() }, { merge: true });
+            setSyncState("synced");
+          } catch (reason) {
+            setSyncError(reason instanceof Error ? reason.message : "Could not save planner data.");
+            setSyncState("error");
+          }
+        } else {
+          setSyncState("synced");
+        }
         return;
       }
-      const stores: Record<string, string> = {};
-      for (const key of DATA_KEYS) { const value = localStorage.getItem(key); if (value) stores[key] = value; }
-      await setDoc(ref, { stores, updatedAt: Date.now() }, { merge: true });
-    }, (reason) => setError(reason.message));
+      if (storesMatch(localStores, cloudStores)) {
+        setSyncState("synced");
+        return;
+      }
+      for (const key of DATA_KEYS) {
+        if (cloudStores[key] !== undefined) localStorage.setItem(key, cloudStores[key]);
+        else localStorage.removeItem(key);
+      }
+      setSyncState("syncing");
+      window.location.reload();
+    }, (reason) => {
+      setSyncError(reason.message);
+      setSyncState("error");
+    });
     let timer: number | undefined;
     const save = () => {
+      dirty = true;
+      editVersion += 1;
+      const version = editVersion;
+      setSyncError("");
+      setSyncState("syncing");
       if (timer) window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        const stores: Record<string, string> = {};
-        for (const key of DATA_KEYS) { const value = localStorage.getItem(key); if (value) stores[key] = value; }
-        void setDoc(ref, { stores, updatedAt: Date.now() }, { merge: true }).catch((reason: Error) => setError(reason.message));
+        const stores = readLocalStores();
+        void setDoc(ref, { stores, updatedAt: Date.now() }, { merge: true }).then(() => {
+          if (version === editVersion) {
+            dirty = false;
+            setSyncState("synced");
+          }
+        }).catch((reason: Error) => {
+          if (version === editVersion) {
+            setSyncError(reason.message);
+            setSyncState("error");
+          }
+        });
       }, 700);
     };
     window.addEventListener("planner-local-change", save);
@@ -57,7 +102,12 @@ export default function FirebaseAccess() {
   }, [user]);
   if (!firebaseConfigured) return <div className="fixed bottom-4 right-4 z-50 rounded-2xl border bg-white px-4 py-3 text-xs shadow-lg">Add Firebase values to <code>.env.local</code></div>;
   if (!ready) return null;
-  if (user) return null;
+  if (user) return (
+    <div aria-live="polite" className={`fixed top-4 right-4 z-30 flex max-w-[min(24rem,calc(100vw-2rem))] items-center gap-2 rounded-full border px-3 py-2 text-xs shadow-lg md:top-auto md:bottom-4 ${syncState === "error" ? "border-white/25 bg-[#171717] text-white" : "border-white/10 bg-[#111] text-white/65"}`}>
+      <Cloud size={15} />
+      <span>{syncState === "error" ? `Sync failed: ${syncError}` : syncState === "syncing" ? "Syncing planner…" : "Planner synced"}</span>
+    </div>
+  );
   const submit = async (create: boolean) => {
     if (!firebaseAuth) return;
     setBusy(true); setError("");

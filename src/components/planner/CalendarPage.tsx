@@ -101,10 +101,16 @@ export default function CalendarPage({ now }: { now: Date }) {
   const [time, setTime] = useState("");
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const lastSavedTasks = useRef<string | null>(null);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasks));
+      const serialized = JSON.stringify(tasks);
+      window.localStorage.setItem(TASKS_STORAGE_KEY, serialized);
+      if (lastSavedTasks.current !== null && lastSavedTasks.current !== serialized) {
+        window.dispatchEvent(new Event("planner-local-change"));
+      }
+      lastSavedTasks.current = serialized;
     } catch {
       // ignore storage quota errors
     }

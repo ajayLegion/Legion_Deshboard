@@ -7,10 +7,10 @@ import type { Tone } from "../store";
  * Calendar: your own events, plus everything other pages already know
  * (today's blocks, trips, birthdays, bills) gathered into one view.
  */
-export type Kind = "me" | "work" | "family" | "health" | "money" | "trip";
+export type Kind = "me" | "Collage" | "family" | "health" | "money" | "trip";
 
 export const KINDS: { id: Kind; label: string; tone: Tone }[] = [
-  { id: "work", label: "Work", tone: "blue" },
+  { id: "Collage", label: "Collage", tone: "blue" },
   { id: "me", label: "Me", tone: "violet" },
   { id: "family", label: "Family", tone: "pink" },
   { id: "health", label: "Health", tone: "green" },

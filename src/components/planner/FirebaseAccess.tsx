@@ -37,6 +37,7 @@ export default function FirebaseAccess() {
     let dirty = false;
     let editVersion = 0;
     const ref = path(user.uid);
+    const reloadKey = `planner-cloud-hydrated:${user.uid}`;
     const stop = onSnapshot(ref, async (snapshot) => {
       if (dirty) return;
       setFirebaseSyncStatus("syncing");
@@ -59,6 +60,7 @@ export default function FirebaseAccess() {
         return;
       }
       if (storesMatch(localStores, cloudStores)) {
+        sessionStorage.removeItem(reloadKey);
         setFirebaseSyncStatus("synced");
         return;
       }
@@ -67,7 +69,13 @@ export default function FirebaseAccess() {
         else localStorage.removeItem(key);
       }
       setFirebaseSyncStatus("syncing");
-      window.location.reload();
+      // Stores cache their localStorage values in module state. Reload once so
+      // they hydrate from the cloud copy, but avoid a reload loop if a startup
+      // write races with the first Firestore snapshot.
+      if (sessionStorage.getItem(reloadKey) !== "1") {
+        sessionStorage.setItem(reloadKey, "1");
+        window.location.reload();
+      }
     }, (reason) => {
       setFirebaseSyncStatus("error", reason.message);
     });

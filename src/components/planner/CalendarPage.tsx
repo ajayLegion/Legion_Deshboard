@@ -97,7 +97,7 @@ export default function CalendarPage({ now }: { now: Date }) {
   const [tasks, setTasks] = useState<TaskItem[]>(loadTasks);
   const [entryType, setEntryType] = useState<"event" | "task">("event");
   const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<Kind>("work");
+  const [kind, setKind] = useState<Kind>("Collage");
   const [time, setTime] = useState("");
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);

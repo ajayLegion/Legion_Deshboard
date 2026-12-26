@@ -48,7 +48,7 @@ const CATS: [RegExp, Cat][] = [
 ];
 const HEALTH = /\b(yoga|gym|run|running|workout|walk|swim|pilates|stretch|cycle|ride)\b/i;
 const TRIP = /\b(flights?|trip|hotel|pack|packing|passport|visa|train seats)\b/i;
-const WORK = /\b(deck|meeting|client|invoice|email|report|review|call with|standup|stand-up)\b/i;
+const Collage = /\b(deck|meeting|client|invoice|email|report|review|call with|standup|stand-up)\b/i;
 
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const tidy = (s: string) => cap(s.replace(/\s{2,}/g, " ").replace(/^[\s,.:-]+|[\s,.:-]+$/g, "").trim());
@@ -119,13 +119,13 @@ function guessKind(t: string): Kind {
   if (HEALTH.test(t) || /\b(dentist|doctor|gp|physio|therapy|checkup|check-up|vaccine)\b/i.test(t)) return "health";
   if (TRIP.test(t)) return "trip";
   if (familyWords().test(t)) return "family";
-  if (WORK.test(t)) return "work";
+  if (Collage.test(t)) return "Collage";
   if (/\b(pay|bill|bank|tax|budget)\b/i.test(t)) return "money";
   return "me";
 }
-const KIND_TONE: Record<Kind, Tone> = { me: "violet", work: "blue", family: "pink", health: "green", money: "sun", trip: "coral" };
-const KIND_WORD: Record<Kind, string> = { me: "Personal", work: "Work", family: "Family", health: "Health", money: "Money", trip: "Trip" };
-const TAG: Record<Kind, string> = { me: "Life", work: "Work", family: "Home", health: "Health", money: "Money", trip: "Life" };
+const KIND_TONE: Record<Kind, Tone> = { me: "violet", Collage: "blue", family: "pink", health: "green", money: "sun", trip: "coral" };
+const KIND_WORD: Record<Kind, string> = { me: "Personal", Collage: "College", family: "Family", health: "Health", money: "Money", trip: "Trip" };
+const TAG: Record<Kind, string> = { me: "Life", Collage: "College", family: "Home", health: "Health", money: "Money", trip: "Life" };
 
 /** Decide where a line goes. `force` is the type the user picked, or "auto". */
 export function route(raw: string, force: CaptureType = "auto", now = new Date()): Plan | null {

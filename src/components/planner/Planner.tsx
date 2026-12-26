@@ -17,7 +17,7 @@ import CommandBar, { type Command } from "./CommandBar";
 import LifeRow, { sip } from "./LifeRow";
 import { formatLitres, healthStore, healthSummary } from "./data/health";
 // import { libraryStore, readPages } from "./data/library";
-import { CURRENCY, moneyStore, recordSpend, spentToday } from "./data/money";
+import { CURRENCY, daysUntil, moneyStore, recordSpend, spentToday } from "./data/money";
 import { journalStore, journalSummary } from "./data/journal";
 import CloseDay, { type DayStat } from "./CloseDay";
 import { CountUp, RiseText, Ticker, burst, trail } from "./motion";

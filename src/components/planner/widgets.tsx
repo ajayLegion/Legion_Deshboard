@@ -384,6 +384,7 @@ export function FocusCard({ s }: { s: DayState }) {
   const total = s.focus.length * 60;
   const [left, setLeft] = useState(total);
   const [running, setRunning] = useState(false);
+  const [customLength, setCustomLength] = useState(String(s.focus.length));
   const open = s.tasks.filter((t) => !t.done).sort((a, b) => Number(b.top) - Number(a.top));
   const [taskId, setTaskId] = useState<string>("");
   const task = open.find((t) => t.id === taskId) ?? open[0];
@@ -405,9 +406,11 @@ export function FocusCard({ s }: { s: DayState }) {
   }, [left, running, total]);
 
   const setLength = (m: number) => {
+    const length = Math.min(180, Math.max(1, Math.round(m)));
     setRunning(false);
-    setLeft(m * 60);
-    update((st) => ({ ...st, focus: { ...st.focus, length: m } }));
+    setLeft(length * 60);
+    setCustomLength(String(length));
+    update((st) => ({ ...st, focus: { ...st.focus, length } }));
   };
 
   const pct = 1 - left / total;
@@ -426,7 +429,8 @@ export function FocusCard({ s }: { s: DayState }) {
         sub={`${s.focus.done} of ${s.focus.goal} sessions · ${durLabel(s.focus.done * s.focus.length)} today`}
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-full bg-[var(--dl-surface-2)] p-1" role="radiogroup" aria-label="Session length">
+      <div className="mb-4">
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-[var(--dl-surface-2)] p-1" role="radiogroup" aria-label="Session length">
         {[25, 50].map((m) => {
           const on = s.focus.length === m;
           return (
@@ -436,6 +440,24 @@ export function FocusCard({ s }: { s: DayState }) {
             </button>
           );
         })}
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          <label htmlFor="focus-custom-length" className="text-xs text-[var(--dl-ink-3)]">Custom minutes</label>
+          <input
+            id="focus-custom-length"
+            type="number"
+            min={1}
+            max={180}
+            step={1}
+            value={customLength}
+            onChange={(event) => setCustomLength(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); const value = Number(customLength); if (Number.isInteger(value) && value >= 1 && value <= 180) setLength(value); } }}
+            aria-label="Custom focus duration in minutes"
+            className="dl-input h-8 w-20 px-2 text-xs"
+          />
+          <button type="button" onClick={() => { const value = Number(customLength); if (Number.isInteger(value) && value >= 1 && value <= 180) setLength(value); }} className="dl-btn dl-btn-ghost h-8 px-3 text-xs">Set</button>
+          <span className="text-[10px] text-[var(--dl-ink-3)]">1–180 min</span>
+        </div>
       </div>
 
       <div className="flex flex-1 items-center justify-center py-2">
@@ -464,7 +486,15 @@ export function FocusCard({ s }: { s: DayState }) {
       </div>
 
       <div className="mt-4">
-        <Eyebrow>Working on</Eyebrow>
+        <Eyebrow>Focus name or reason</Eyebrow>
+        <input
+          value={s.focus.label ?? ""}
+          onChange={(event) => update((st) => ({ ...st, focus: { ...st.focus, label: event.target.value } }))}
+          placeholder="e.g. Study biology, finish report…"
+          aria-label="Focus name or reason"
+          className="dl-input mt-1.5 h-10 w-full text-sm"
+        />
+        <Eyebrow>Task (optional)</Eyebrow>
         <Select className="w-full" value={task?.id ?? ""} onChange={(e) => setTaskId(e.target.value)} aria-label="Task to focus on">
           {open.map((t) => (
             <option key={t.id} value={t.id}>

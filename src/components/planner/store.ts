@@ -62,7 +62,7 @@ export interface DayState {
   habits: Habit[];
   notes: Note[];
   mood: number | null;
-  focus: { done: number; goal: number; length: number };
+  focus: { done: number; goal: number; length: number; label: string };
 }
 
 export const SEED: DayState = {
@@ -73,7 +73,7 @@ export const SEED: DayState = {
   habits: [],
   notes: [],
   mood: null,
-  focus: { done: 0, goal: 0, length: 25 },
+  focus: { done: 0, goal: 0, length: 25, label: "" },
 };
 
 const KEY = "planner_day_v2";

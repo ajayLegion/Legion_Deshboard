@@ -872,6 +872,7 @@ export function monthByCat(s: MoneyState, month = monthKey()) {
   const out = { ...MONTH_BASE };
   s.spends
     .filter((x) => !x.date || x.date.slice(0, 7) === month)
+    .filter((x) => !x.customCategory?.trim())
     .forEach((x) => (out[x.cat] += x.amount));
   return out;
 }

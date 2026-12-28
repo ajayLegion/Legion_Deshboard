@@ -50,10 +50,26 @@ import {
   type Jar,
   type Loan,
   type LoanInstallment,
+  type Spend,
 } from "./data/money";
 import { TONE, uid, type Tone } from "./store";
 
 const CAT_ORDER: Cat[] = ["home", "food", "fun", "shopping", "transport", "health", "education"];
+type SpendCategoryBreakdown = { key: string; name: string; amount: number; color: string };
+
+function customCategoryTotals(spends: Spend[]): SpendCategoryBreakdown[] {
+  const totals = new Map<string, SpendCategoryBreakdown>();
+  for (const item of spends) {
+    const name = item.customCategory?.trim();
+    if (!name) continue;
+    const key = name.toLocaleLowerCase();
+    const existing = totals.get(key);
+    if (existing) existing.amount += item.amount;
+    else totals.set(key, { key: `custom:${key}`, name, amount: item.amount, color: CATS[item.cat].color });
+  }
+  return [...totals.values()];
+}
+
 const nowTime = (date: Date) =>
   `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 
@@ -123,14 +139,24 @@ export default function MoneyPage({ now }: { now: Date }) {
   const todaySpends = state.spends.filter((x) => x.date ? x.date === spendDate : isSpendDateToday);
   const spend = todaySpends.reduce((sum, item) => sum + item.amount, 0);
   const todayByCat = todaySpends.reduce<Record<Cat, number>>(
-    (totals, item) => ({ ...totals, [item.cat]: totals[item.cat] + item.amount }),
+    (totals, item) => item.customCategory?.trim() ? totals : ({ ...totals, [item.cat]: totals[item.cat] + item.amount }),
     { food: 0, transport: 0, fun: 0, home: 0, health: 0, shopping: 0, education: 0 }
   );
+  const todayCustomCategories = customCategoryTotals(todaySpends);
   const byCat = monthByCat(state, currentMonthKey);
-  const monthlySpend = Object.values(byCat).reduce((sum, n) => sum + n, 0);
-  const categories = CAT_ORDER.filter((cat) => byCat[cat] > 0);
-  const largest = categories.reduce<Cat | null>(
-    (big, cat) => (!big || byCat[cat] > byCat[big] ? cat : big),
+  const monthSpends = state.spends.filter((item) => !item.date || item.date.slice(0, 7) === currentMonthKey);
+  const monthCustomCategories = customCategoryTotals(monthSpends);
+  const categories: SpendCategoryBreakdown[] = [
+    ...CAT_ORDER.filter((cat) => byCat[cat] > 0).map((cat) => ({ key: cat, name: CATS[cat].label, amount: byCat[cat], color: CATS[cat].color })),
+    ...monthCustomCategories,
+  ];
+  const todayCategories: SpendCategoryBreakdown[] = [
+    ...CAT_ORDER.filter((cat) => todayByCat[cat] > 0).map((cat) => ({ key: cat, name: CATS[cat].label, amount: todayByCat[cat], color: CATS[cat].color })),
+    ...todayCustomCategories,
+  ];
+  const monthlySpend = categories.reduce((sum, item) => sum + item.amount, 0);
+  const largest = categories.reduce<SpendCategoryBreakdown | null>(
+    (big, item) => (!big || item.amount > big.amount ? item : big),
     null
   );
 
@@ -456,9 +482,7 @@ export default function MoneyPage({ now }: { now: Date }) {
             <div className="relative mx-auto aspect-square w-full max-w-[250px]">
               <svg viewBox="0 0 220 220" className="h-full w-full -rotate-90" aria-label="Monthly spending by category">
                 <circle cx="110" cy="110" r="78" fill="none" stroke="var(--dl-track)" strokeWidth="25" />
-                {categories.length > 0 && (
-                  <DonutSegments categories={categories} values={byCat} total={monthlySpend} />
-                )}
+                {categories.length > 0 && <DonutSegments categories={categories} total={monthlySpend} />}
               </svg>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                 <span className="text-[11px] font-semibold text-[var(--dl-ink-3)]">This month</span>
@@ -470,11 +494,11 @@ export default function MoneyPage({ now }: { now: Date }) {
             </div>
             <div className="space-y-3">
               {categories.length ? (
-                categories.map((cat) => (
-                  <div key={cat} className="flex items-center gap-2.5 text-[13px]">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: CATS[cat].color }} />
-                    <span className="flex-1">{CATS[cat].label}</span>
-                    <span className="tabular-nums text-[var(--dl-ink-2)]">{money(byCat[cat])}</span>
+                categories.map((item) => (
+                  <div key={item.key} className="flex items-center gap-2.5 text-[13px]">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: item.color }} />
+                    <span className="flex-1">{item.name}</span>
+                    <span className="tabular-nums text-[var(--dl-ink-2)]">{money(item.amount)}</span>
                   </div>
                 ))
               ) : (
@@ -485,8 +509,8 @@ export default function MoneyPage({ now }: { now: Date }) {
           <div className="grid grid-cols-3 gap-2 border-t pt-3" style={{ borderColor: "var(--dl-line)" }}>
             <SmallMetric
               label="Biggest"
-              value={largest ? `${Math.round((byCat[largest] / monthlySpend) * 100)}%` : "—"}
-              note={largest ? CATS[largest].label : "No spending yet"}
+              value={largest ? `${Math.round((largest.amount / monthlySpend) * 100)}%` : "—"}
+              note={largest ? largest.name : "No spending yet"}
               tone="sun"
             />
             <SmallMetric
@@ -529,10 +553,10 @@ export default function MoneyPage({ now }: { now: Date }) {
             </div>
             <p className="dl-display mt-1 text-[42px] leading-none">{money(spend, 2)}</p>
             <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-white">
-              {CAT_ORDER.map((cat) => (
+              {todayCategories.map((item) => (
                 <span
-                  key={cat}
-                  style={{ width: `${spend ? (todayByCat[cat] / spend) * 100 : 0}%`, background: CATS[cat].color }}
+                  key={item.key}
+                  style={{ width: `${spend ? (item.amount / spend) * 100 : 0}%`, background: item.color }}
                 />
               ))}
             </div>
@@ -1733,18 +1757,18 @@ function LoanRow({
   );
 }
 
-function DonutSegments({ categories, values, total }: { categories: Cat[]; values: Record<Cat, number>; total: number }) {
+function DonutSegments({ categories, total }: { categories: SpendCategoryBreakdown[]; total: number }) {
   const circumference = 2 * Math.PI * 78;
-  const segments = categories.reduce<{ cat: Cat; length: number; offset: number }[]>((out, cat) => {
-    const length = total > 0 ? (values[cat] / total) * circumference : 0;
+  const segments = categories.reduce<{ item: SpendCategoryBreakdown; length: number; offset: number }[]>((out, item) => {
+    const length = total > 0 ? (item.amount / total) * circumference : 0;
     const previous = out[out.length - 1];
-    out.push({ cat, length, offset: previous ? previous.offset + previous.length : 0 });
+    out.push({ item, length, offset: previous ? previous.offset + previous.length : 0 });
     return out;
   }, []);
   return (
     <>
-      {segments.map(({ cat, length, offset }) => (
-        <circle key={cat} cx="110" cy="110" r="78" fill="none" stroke={CATS[cat].color} strokeWidth="25" strokeDasharray={`${length} ${circumference - length}`} strokeDashoffset={-offset} />
+      {segments.map(({ item, length, offset }) => (
+        <circle key={item.key} cx="110" cy="110" r="78" fill="none" stroke={item.color} strokeWidth="25" strokeDasharray={`${length} ${circumference - length}`} strokeDashoffset={-offset} />
       ))}
     </>
   );

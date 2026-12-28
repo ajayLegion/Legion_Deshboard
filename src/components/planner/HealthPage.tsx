@@ -15,7 +15,7 @@ import {
   Sun,
   BedDouble,
 } from "lucide-react";
-import { formatLitres, healthStore, normalizeWater, waterForToday, PLATE_GOAL, sleepHours, WATER_BOTTLE_ML, WATER_GOAL_ML, type HealthState } from "./data/health";
+import { formatLitres, healthStore, normalizeWater, waterForToday, stepsForToday, PLATE_GOAL, sleepHours, WATER_BOTTLE_ML, WATER_GOAL_ML, type HealthState } from "./data/health";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const groceries = [
@@ -32,8 +32,9 @@ export default function HealthPage() {
     const checkNewDay = () => {
       const current = healthStore.get();
       const water = waterForToday(current.water);
-      if (water.date !== current.water.date) {
-        healthStore.update((s) => ({ ...s, water }));
+      const steps = stepsForToday(current.steps);
+      if (water.date !== current.water.date || steps.date !== current.steps.date) {
+        healthStore.update((s) => ({ ...s, water, steps }));
         setHealth(healthStore.get());
       }
     };
@@ -79,14 +80,17 @@ export default function HealthPage() {
     update((s) => ({ ...s, water: { ...waterForToday(s.water), ml } }));
 
   const logWalk = () =>
-    update((s) => ({
-      ...s,
-      steps: {
-        ...s.steps,
-        today: s.steps.today + 1000,
-        week: s.steps.week.map((v, i) => (i === todayIndex ? v + 1000 : v)),
-      },
-    }));
+    update((s) => {
+      const steps = stepsForToday(s.steps);
+      return {
+        ...s,
+        steps: {
+          ...steps,
+          today: steps.today + 1000,
+          week: Array.from({ length: 7 }, (_, i) => (steps.week[i] ?? 0) + (i === todayIndex ? 1000 : 0)),
+        },
+      };
+    });
 
   const toggleSet = (exerciseId: HealthState["workout"]["exercises"][number]["id"], setIndex: number, currentDone: number) =>
     update((s) => ({

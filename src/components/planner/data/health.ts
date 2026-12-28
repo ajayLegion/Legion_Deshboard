@@ -31,7 +31,7 @@ export interface HealthState {
   water: { ml: number; goalMl: number; bottleMl: number; last: number; date: string; history: { date: string; ml: number }[] }; // daily intake and last bottle, minutes from midnight
   workout: { name: string; exercises: Exercise[] };
   trainedThisWeek: Partial<Record<Muscle, string[]>>; // earlier days this week
-  steps: { today: number; goal: number; week: number[] }; // Mon..Sun, today live
+  steps: { today: number; goal: number; week: number[]; date: string }; // Mon..Sun, today live
   sleep: { bed: number; wake: number; nights: number[] }; // minutes; last 7 nights in hours
   plate: { veg: number; protein: number; grains: number; fruit: number };
   meals: Meal[];
@@ -80,6 +80,19 @@ export function waterForToday(value: unknown, now = new Date()): HealthState["wa
   return { ...water, ml: 0, last: 0, date: today, history: history.sort((a, b) => b.date.localeCompare(a.date)) };
 }
 
+export function stepsForToday(value: unknown, now = new Date()): HealthState["steps"] {
+  const raw = value && typeof value === "object" ? value as Partial<HealthState["steps"]> : {};
+  const date = typeof raw.date === "string" ? raw.date : "";
+  const today = localDateKey(now);
+  const week = Array.isArray(raw.week) ? raw.week.map((n) => Number.isFinite(Number(n)) ? Math.max(0, Number(n)) : 0) : [];
+  return {
+    today: date === today && Number.isFinite(Number(raw.today)) ? Math.max(0, Number(raw.today)) : 0,
+    goal: Number.isFinite(Number(raw.goal)) && Number(raw.goal) > 0 ? Number(raw.goal) : 10000,
+    week,
+    date: today,
+  };
+}
+
 export function formatLitres(ml: number) {
   const places = ml % 1000 === 0 ? 0 : ml % 100 === 0 ? 1 : 2;
   return (ml / 1000).toFixed(places).replace(/\.0$/, "").replace(/(\.\d)0$/, "$1");
@@ -90,7 +103,7 @@ export const SEED: HealthState = {
   water: { ml: 0, goalMl: WATER_GOAL_ML, bottleMl: WATER_BOTTLE_ML, last: 0, date: localDateKey(), history: [] },
   workout: { name: "", exercises: [] },
   trainedThisWeek: {},
-  steps: { today: 0, goal: 10000, week: [] },
+  steps: { today: 0, goal: 10000, week: [], date: localDateKey() },
   sleep: { bed: 0, wake: 0, nights: [] },
   plate: { veg: 0, protein: 0, grains: 0, fruit: 0 },
   meals: [], bought: [],
@@ -102,6 +115,10 @@ const savedWater = waterForToday(healthStore.get().water);
 const liveWater = healthStore.get().water;
 if (JSON.stringify(liveWater) !== JSON.stringify(savedWater)) {
   healthStore.update((state) => ({ ...state, water: savedWater }));
+}
+const savedSteps = stepsForToday(healthStore.get().steps);
+if (JSON.stringify(healthStore.get().steps) !== JSON.stringify(savedSteps)) {
+  healthStore.update((state) => ({ ...state, steps: savedSteps }));
 }
 
 export function healthSummary(s: HealthState) {

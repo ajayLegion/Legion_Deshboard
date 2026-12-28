@@ -430,19 +430,8 @@ export function FocusCard({ s }: { s: DayState }) {
       />
 
       <div className="mb-4">
-        <div className="grid grid-cols-2 gap-1 rounded-full bg-[var(--dl-surface-2)] p-1" role="radiogroup" aria-label="Session length">
-        {[25, 50].map((m) => {
-          const on = s.focus.length === m;
-          return (
-            <button key={m} role="radio" aria-checked={on} onClick={() => setLength(m)} className="relative h-8 rounded-full text-[12.5px] font-semibold" style={{ color: on ? "var(--dl-ink)" : "var(--dl-ink-3)" }}>
-              {on && <motion.span layoutId="dl-focus-len" className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-              <span className="relative">{m} min {m === 25 ? "sprint" : "deep"}</span>
-            </button>
-          );
-        })}
-        </div>
+       
         <div className="mt-2 flex items-center gap-2">
-          <label htmlFor="focus-custom-length" className="text-xs text-[var(--dl-ink-3)]">Custom minutes</label>
           <input
             id="focus-custom-length"
             type="number"

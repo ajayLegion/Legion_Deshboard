@@ -52,6 +52,7 @@ export interface Spend {
   label: string;
   amount: number;
   cat: Cat;
+  customCategory?: string;
   at: string; // HH:MM
   date?: string; // YYYY-MM-DD
   /** Links auto-logged bill/loan payments to their source occurrence. */

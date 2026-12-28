@@ -68,6 +68,8 @@ export default function MoneyPage({ now }: { now: Date }) {
   const [amount, setAmount] = useState("");
   const [spendDate, setSpendDate] = useState(todayKey);
   const [category, setCategory] = useState<Cat>("food");
+  const [customCategory, setCustomCategory] = useState("");
+  const [showCustomCategory, setShowCustomCategory] = useState(false);
 
   // Upgraded bill/estimate form (supports cadence + category + date)
   const [billName, setBillName] = useState("");
@@ -227,17 +229,19 @@ export default function MoneyPage({ now }: { now: Date }) {
   function logSpend(e: React.FormEvent) {
     e.preventDefault();
     const value = Number(amount);
-    if (!label.trim() || !Number.isFinite(value) || value <= 0) return;
+    if (!label.trim() || !Number.isFinite(value) || value <= 0 || (showCustomCategory && !customCategory.trim())) return;
     recordSpend({
       id: uid(),
       label: label.trim(),
       amount: value,
       cat: category,
+      ...(customCategory.trim() ? { customCategory: customCategory.trim() } : {}),
       at: nowTime(now),
       date: spendDate,
     });
     setLabel("");
     setAmount("");
+    setCustomCategory("");
   }
 
   function addBill(e: React.FormEvent) {
@@ -553,7 +557,7 @@ export default function MoneyPage({ now }: { now: Date }) {
               value={label}
               onChange={(e) => setLabel(e.target.value)}
             />
-            <button className="dl-btn dl-btn-primary h-10 px-4" disabled={!label.trim() || Number(amount) <= 0}>
+            <button className="dl-btn dl-btn-primary h-10 px-4" disabled={!label.trim() || Number(amount) <= 0 || (showCustomCategory && !customCategory.trim())}>
               Log
             </button>
             <div className="col-span-3 flex flex-wrap gap-1.5">
@@ -577,7 +581,30 @@ export default function MoneyPage({ now }: { now: Date }) {
                   {CATS[cat].label}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setShowCustomCategory((shown) => !shown)}
+                aria-pressed={showCustomCategory}
+                className="rounded-full border px-2.5 py-1 text-[11.5px] font-semibold"
+                style={{ borderColor: showCustomCategory ? "var(--dl-primary)" : "var(--dl-line)", color: showCustomCategory ? "var(--dl-primary)" : "var(--dl-ink-2)", background: "var(--dl-surface-2)" }}
+              >
+                + Custom category
+              </button>
             </div>
+            {showCustomCategory && (
+              <label className="col-span-3 block">
+                <span className="dl-eyebrow">Custom category name</span>
+                <input
+                  className="dl-input mt-1 h-9"
+                  placeholder="e.g. Pet care, gifts, coffee"
+                  value={customCategory}
+                  onChange={(event) => setCustomCategory(event.target.value)}
+                  aria-label="Custom category name for this spend"
+                  maxLength={40}
+                />
+                <span className="mt-1 block text-[10px] text-[var(--dl-ink-3)]">The selected standard category still powers your charts.</span>
+              </label>
+            )}
           </form>
           <div className="mt-4 border-t pt-3" style={{ borderColor: "var(--dl-line)" }}>
             <div className="mb-1 flex items-center justify-between">
@@ -592,12 +619,12 @@ export default function MoneyPage({ now }: { now: Date }) {
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold"
                       style={{ color: CATS[item.cat].color, background: `${CATS[item.cat].color}1d` }}
                     >
-                      {CATS[item.cat].label[0]}
+                      {(item.customCategory?.trim() || CATS[item.cat].label)[0].toUpperCase()}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[12.5px] font-semibold">{item.label}</span>
                       <span className="block text-[11px] text-[var(--dl-ink-3)]">
-                        {item.at} · {CATS[item.cat].label}
+                        {item.at} · {item.customCategory?.trim() || CATS[item.cat].label}
                       </span>
                     </span>
                     <span className="text-[12.5px] font-semibold">−{money(item.amount, 2)}</span>

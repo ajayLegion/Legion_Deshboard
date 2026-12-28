@@ -32,7 +32,7 @@ import { startLinks } from "./links";
 import { DayTimeline, FocusCard, HabitBoard, MoodCard, TasksCard, WeekCard } from "./widgets";
 import { plansStore, plansSummary } from "./data/plans";
 import { familyStore, familySummary } from "./data/family";
-import { calendarStore, classAttendanceKey, classesForDate, iso, type ClassAttendanceStatus } from "./data/calendar";
+import { calendarStore, classAttendanceKey, classesForDate, iso, type CalendarState, type ClassAttendanceStatus, type ClassSlot } from "./data/calendar";
 import { moneySummary, money as moneyFmt } from "./data/money";
 // import { booksRead, librarySummary } from "./data/library";
 
@@ -110,6 +110,8 @@ const WEATHER: { id: Weather; label: string; temp: number; Icon: typeof Sun }[] 
 ];
 
 function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay: () => void; go: (v: View) => void }) {
+  const calendar = calendarStore.use() ?? calendarStore.get();
+  const todaysClasses = classesForDate(calendar, iso(now));
   const [wx, setWx] = useState(0);
   const weather = WEATHER[wx];
   const realMin = now.getHours() * 60 + now.getMinutes();
@@ -256,14 +258,14 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
       {/* Today at a glance: water, steps, reading, money, trips (each tile opens its page) */}
       <LifeRow go={go} />
 
-      <ClassAttendance date={iso(now)} go={go} />
+      <ClassAttendance date={iso(now)} calendar={calendar} classes={todaysClasses} go={go} />
 
 
       {/* Evening: look back first (unfinished tasks, mood), then the rest */}
       {evening && reflect}
 
       {/* 1 · Plan: when things happen, and what matters most */}
-      <DayTimeline s={s} minutes={realMin} />
+      <DayTimeline s={s} minutes={realMin} classes={todaysClasses} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <TasksCard s={s} />
@@ -282,9 +284,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
   );
 }
 
-function ClassAttendance({ date, go }: { date: string; go: (v: View) => void }) {
-  const calendar = calendarStore.use() ?? calendarStore.get();
-  const classes = classesForDate(calendar, date);
+function ClassAttendance({ date, calendar, classes, go }: { date: string; calendar: CalendarState; classes: ClassSlot[]; go: (v: View) => void }) {
   const labels: Record<ClassAttendanceStatus, string> = {
     going: "Going",
     "not-going": "Not going",

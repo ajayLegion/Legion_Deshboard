@@ -33,6 +33,7 @@ import { Eyebrow, Meter, Panel, PanelHead, Select } from "./ui";
 import BlockSheet from "./BlockSheet";
 import { iso, journalStore } from "./data/journal";
 import { TONE, fmt, parseDump, uid, update, type Block, type DayState, type Habit, type Task } from "./store";
+import type { ClassSlot } from "./data/calendar";
 
 export function Card({ children, className = "", style, delay = 0 }: { children: React.ReactNode; className?: string; style?: React.CSSProperties; delay?: number }) {
   return (
@@ -129,16 +130,19 @@ function lanes(blocks: Block[]) {
   return { map: out, count: Math.max(1, ends.length) };
 }
 
-export function DayTimeline({ s, minutes }: { s: DayState; minutes: number }) {
+export function DayTimeline({ s, minutes, classes = [] }: { s: DayState; minutes: number; classes?: ClassSlot[] }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ id: string; x0: number; start0: number; dx: number } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const opened = s.blocks.find((b) => b.id === openId) ?? null;
-  const { map, count } = useMemo(() => lanes(s.blocks), [s.blocks]);
+  const classBlocks: Block[] = classes.map((item) => ({ id: `class-${item.id}`, title: item.title, start: item.start, end: item.end, tone: "sky", where: item.where }));
+  const timelineBlocks = [...s.blocks, ...classBlocks].sort((a, b) => a.start - b.start);
+  const classIds = new Set(classBlocks.map((item) => item.id));
+  const { map, count } = useMemo(() => lanes(timelineBlocks), [s.blocks, classes]);
   const width = ((T1 - T0) / 60) * PX;
-  const planned = s.blocks.reduce((n, b) => n + (b.end - b.start), 0);
-  const next = s.blocks.filter((b) => b.start > minutes).sort((a, b) => a.start - b.start)[0];
-  const current = s.blocks.find((b) => b.start <= minutes && b.end > minutes);
+  const planned = timelineBlocks.reduce((n, b) => n + (b.end - b.start), 0);
+  const next = timelineBlocks.filter((b) => b.start > minutes).sort((a, b) => a.start - b.start)[0];
+  const current = timelineBlocks.find((b) => b.start <= minutes && b.end > minutes);
   const nowX = ((minutes - T0) / 60) * PX;
 
   // Open with "now" a third of the way in.
@@ -164,7 +168,7 @@ export function DayTimeline({ s, minutes }: { s: DayState; minutes: number }) {
         title="Your day"
         sub={
           <>
-            {s.blocks.length} blocks · {durLabel(planned)} planned
+            {s.blocks.length + classes.length} blocks · {durLabel(planned)} planned
             {current ? (
               <> · now: <span className="font-semibold text-[var(--dl-ink)]">{current.title}</span></>
             ) : next ? (
@@ -195,7 +199,8 @@ export function DayTimeline({ s, minutes }: { s: DayState; minutes: number }) {
           ))}
 
           {/* blocks */}
-          {s.blocks.map((b) => {
+          {timelineBlocks.map((b) => {
+            const isClass = classIds.has(b.id);
             const dragging = drag?.id === b.id;
             const shift = dragging ? snap((drag.dx / PX) * 60) : 0;
             const start = Math.max(T0, Math.min(T1 - (b.end - b.start), b.start + shift));
@@ -219,15 +224,17 @@ export function DayTimeline({ s, minutes }: { s: DayState; minutes: number }) {
                   height: 66,
                   background: TONE[b.tone].bg,
                   zIndex: dragging ? 5 : 1,
-                  cursor: dragging ? "grabbing" : "grab",
+                  cursor: isClass ? "default" : dragging ? "grabbing" : "grab",
                   boxShadow: dragging ? "0 18px 34px -16px rgba(14,21,48,0.55)" : live ? `0 0 0 3px var(--dl-surface), 0 0 0 5px ${TONE[b.tone].ink}` : undefined,
                 }}
                 onPointerDown={(e) => {
+                  if (isClass) return;
                   (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
                   setDrag({ id: b.id, x0: e.clientX, start0: b.start, dx: 0 });
                 }}
                 onPointerMove={(e) => drag?.id === b.id && setDrag({ ...drag, dx: e.clientX - drag.x0 })}
                 onPointerUp={(e) => {
+                  if (isClass) return;
                   if (!drag || drag.id !== b.id) return;
                   if (Math.abs(drag.dx) < 5) {
                     setDrag(null);
@@ -244,11 +251,11 @@ export function DayTimeline({ s, minutes }: { s: DayState; minutes: number }) {
                   setDrag(null);
                 }}
                 onPointerCancel={() => setDrag(null)}
-                title={`${b.title} · ${fmt(b.start)}–${fmt(b.end)} · click to open`}
-                role="button"
-                tabIndex={0}
-                aria-label={`${b.title}, ${fmt(b.start)} to ${fmt(b.end)}. Open details`}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpenId(b.id)}
+                title={`${b.title} · ${fmt(b.start)}–${fmt(b.end)}${isClass ? " · Class" : " · click to open"}`}
+                role={isClass ? undefined : "button"}
+                tabIndex={isClass ? -1 : 0}
+                aria-label={`${b.title}, ${fmt(b.start)} to ${fmt(b.end)}${isClass ? ", class" : ". Open details"}`}
+                onKeyDown={(e) => !isClass && (e.key === "Enter" || e.key === " ") && setOpenId(b.id)}
               >
                 <span className="pointer-events-none absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/25 opacity-0 transition-opacity group-hover/block:opacity-100" aria-hidden>
                   <Maximize2 className="h-3 w-3" />
@@ -266,6 +273,7 @@ export function DayTimeline({ s, minutes }: { s: DayState; minutes: number }) {
                     <ListChecks className="h-3 w-3" /> {b.steps.filter((x) => x.done).length}/{b.steps.length}
                   </span>
                 )}
+                {isClass && <span className="absolute right-2.5 bottom-2 rounded-full bg-white/25 px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider uppercase">Class</span>}
                 {b.done && <span className="absolute right-2.5 bottom-2 rounded-full bg-white/25 px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider uppercase">Done</span>}
                 {live && !b.done && <span className="absolute right-2.5 bottom-2 rounded-full bg-white/25 px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider uppercase">Now</span>}
               </motion.div>
@@ -291,8 +299,8 @@ export function DayTimeline({ s, minutes }: { s: DayState; minutes: number }) {
         {[
           { k: "Planned", v: durLabel(planned), tone: "blue" as const },
           { k: "Free time", v: durLabel(Math.max(0, DAY_LEN - planned)), tone: "green" as const },
-          { k: "Done so far", v: durLabel(s.blocks.filter((b) => b.end <= minutes).reduce((n, b) => n + b.end - b.start, 0)), tone: "violet" as const },
-          { k: "Left today", v: `${s.blocks.filter((b) => b.start > minutes).length} blocks`, tone: "coral" as const },
+          { k: "Done so far", v: durLabel(timelineBlocks.filter((b) => b.end <= minutes).reduce((n, b) => n + b.end - b.start, 0)), tone: "violet" as const },
+          { k: "Left today", v: `${timelineBlocks.filter((b) => b.start > minutes).length} blocks`, tone: "coral" as const },
         ].map((x, i) => (
           <motion.div
             key={x.k}

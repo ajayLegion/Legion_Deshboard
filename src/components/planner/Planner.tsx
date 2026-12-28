@@ -32,7 +32,7 @@ import { startLinks } from "./links";
 import { DayTimeline, FocusCard, HabitBoard, MoodCard, TasksCard, WeekCard } from "./widgets";
 import { plansStore, plansSummary } from "./data/plans";
 import { familyStore, familySummary } from "./data/family";
-import { calendarStore } from "./data/calendar";
+import { calendarStore, classAttendanceKey, classesForDate, iso, type ClassAttendanceStatus } from "./data/calendar";
 import { moneySummary, money as moneyFmt } from "./data/money";
 // import { booksRead, librarySummary } from "./data/library";
 
@@ -256,6 +256,8 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
       {/* Today at a glance: water, steps, reading, money, trips (each tile opens its page) */}
       <LifeRow go={go} />
 
+      <ClassAttendance date={iso(now)} go={go} />
+
 
       {/* Evening: look back first (unfinished tasks, mood), then the rest */}
       {evening && reflect}
@@ -277,6 +279,66 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
       {/* 3 · Reflect */}
       {!evening && reflect}
     </div>
+  );
+}
+
+function ClassAttendance({ date, go }: { date: string; go: (v: View) => void }) {
+  const calendar = calendarStore.use() ?? calendarStore.get();
+  const classes = classesForDate(calendar, date);
+  const labels: Record<ClassAttendanceStatus, string> = {
+    going: "Going",
+    "not-going": "Not going",
+    attended: "Attended",
+    absent: "Absent",
+  };
+  const record = (classId: string, value: string) => {
+    calendarStore.update((state) => {
+      const classAttendance = { ...(state.classAttendance ?? {}) };
+      const key = classAttendanceKey(date, classId);
+      if (value) classAttendance[key] = value as ClassAttendanceStatus;
+      else delete classAttendance[key];
+      return { ...state, classAttendance };
+    });
+  };
+
+  return (
+    <section className="dl-card p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="dl-eyebrow">Your day</p>
+          <h2 className="dl-display mt-1 text-2xl">Class attendance</h2>
+          <p className="mt-1 text-xs text-[var(--dl-ink-3)]">Record whether you plan to go, or what happened.</p>
+        </div>
+        <button type="button" onClick={() => go("calendar")} className="dl-btn dl-btn-ghost h-9 px-3 text-xs"><CalendarDays className="h-3.5 w-3.5" /> Edit timetable</button>
+      </div>
+      {classes.length ? (
+        <div className="divide-y" style={{ borderColor: "var(--dl-line)" }}>
+          {classes.map((item) => (
+            <div key={item.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <span className="min-w-[100px] text-xs font-semibold tabular-nums text-[var(--dl-ink-3)]">{fmt(item.start)}–{fmt(item.end)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{item.title}</span>
+                {item.where && <span className="mt-0.5 block text-[11px] text-[var(--dl-ink-3)]">{item.where}</span>}
+              </span>
+              <select
+                className="dl-input dl-select h-9 w-full max-w-[150px] text-xs"
+                aria-label={`Attendance for ${item.title}`}
+                value={calendar.classAttendance?.[classAttendanceKey(date, item.id)] ?? ""}
+                onChange={(event) => record(item.id, event.target.value)}
+              >
+                <option value="">Record status</option>
+                {(Object.entries(labels) as [ClassAttendanceStatus, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl bg-[var(--dl-surface-2)] px-4 py-5 text-center">
+          <p className="text-sm font-medium">No classes scheduled for today.</p>
+          <p className="mt-1 text-xs text-[var(--dl-ink-3)]">Add your subjects and times in Calendar to track attendance here.</p>
+        </div>
+      )}
+    </section>
   );
 }
 

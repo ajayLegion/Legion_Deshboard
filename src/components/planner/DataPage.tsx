@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Cloud, Database, Download, Pencil, Trash2, Upload, X } from "lucide-react";
+import { Check, Cloud, CloudOff, Database, Download, Pencil, Trash2, Upload, X } from "lucide-react";
 import { clearDay, update as updateDay, type DayState } from "./store";
 import { calendarStore } from "./data/calendar";
 import { familyStore } from "./data/family";
@@ -10,7 +10,7 @@ import { journalStore } from "./data/journal";
 import { moneyStore } from "./data/money";
 import { plansStore } from "./data/plans";
 import { reviewStore } from "./data/review";
-import { useFirebaseSyncStatus } from "./firebaseSyncStatus";
+import { setFirebaseSyncEnabled, useFirebaseSyncEnabled, useFirebaseSyncStatus } from "./firebaseSyncStatus";
 
 const dataPages = [
   { key: "planner_day_v2", page: "Today", clear: clearDay, save: (value: unknown) => updateDay(() => value as DayState) },
@@ -28,6 +28,7 @@ type SavedData = Record<string, string | null>;
 
 export default function DataPage() {
   const sync = useFirebaseSyncStatus();
+  const syncEnabled = useFirebaseSyncEnabled();
   const [saved, setSaved] = useState<SavedData>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -151,13 +152,16 @@ export default function DataPage() {
 
       {(backupMessage || backupError) && <p role={backupError ? "alert" : "status"} className={`px-1 text-xs font-medium ${backupError ? "text-rose-600" : "text-emerald-700"}`}>{backupError || backupMessage}</p>}
 
-      <div role="status" aria-live="polite" className={`flex items-center gap-3 rounded-2xl border p-4 ${sync.state === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-[var(--dl-line)] bg-[var(--dl-surface)] text-[var(--dl-ink-2)]"}`}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dl-surface-2)] text-[var(--dl-ink-2)]"><Cloud className="h-5 w-5" /></span>
-        <div className="min-w-0">
+      <section className={`flex flex-wrap items-center gap-3 rounded-2xl border p-4 ${sync.state === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-[var(--dl-line)] bg-[var(--dl-surface)] text-[var(--dl-ink-2)]"}`} aria-label="Firebase connection">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dl-surface-2)] text-[var(--dl-ink-2)]">{syncEnabled ? <Cloud className="h-5 w-5" /> : <CloudOff className="h-5 w-5" />}</span>
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-[var(--dl-ink)]">Firebase cloud sync</p>
-          <p className="mt-0.5 break-words text-xs">{sync.state === "error" ? `Sync failed: ${sync.message}` : sync.state === "syncing" ? "Syncing planner data…" : "Planner data is synced."}</p>
+          <p role="status" aria-live="polite" className="mt-0.5 break-words text-xs">{sync.state === "error" ? `Sync failed: ${sync.message}` : sync.state === "syncing" ? "Syncing planner data…" : sync.state === "disconnected" ? "Disconnected. Planner data is being saved on this device." : "Connected. Planner data is synced."}</p>
         </div>
-      </div>
+        <button type="button" onClick={() => setFirebaseSyncEnabled(!syncEnabled)} className={`dl-btn h-10 px-3 text-xs ${syncEnabled ? "dl-btn-ghost" : "dl-btn-primary"}`}>
+          {syncEnabled ? <><CloudOff className="h-3.5 w-3.5" /> Disconnect</> : <><Cloud className="h-3.5 w-3.5" /> Connect</>}
+        </button>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         {dataPages.map(({ key, page, clear, save: saveData }) => {

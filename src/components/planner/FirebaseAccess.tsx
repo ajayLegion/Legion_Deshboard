@@ -5,9 +5,10 @@ import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndP
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { firebaseAuth, firebaseDb, firebaseConfigured } from "./firebase";
-import { setFirebaseSyncStatus } from "./firebaseSyncStatus";
+import { setFirebaseSyncStatus, useFirebaseSyncEnabled } from "./firebaseSyncStatus";
 
 const DATA_KEYS = ["planner_day_v2", "planner_calendar_v2", "planner_plans_v2", "planner_health_v2", "planner_money_v2", "planner_family_v2", "planner_journal_v2", "planner_review_v2", "planner_library_v2", "dl-calendar-tasks-v1"];
+const LOCAL_PENDING_KEY = "planner_firebase_local_pending";
 const path = (uid: string) => doc(firebaseDb!, "users", uid, "planner", "data");
 const readLocalStores = () => {
   const stores: Record<string, string> = {};
@@ -21,6 +22,7 @@ const storesMatch = (a: Record<string, string>, b: Record<string, string>) =>
   DATA_KEYS.every((key) => (a[key] ?? null) === (b[key] ?? null));
 
 export default function FirebaseAccess() {
+  const syncEnabled = useFirebaseSyncEnabled();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState("");
@@ -33,6 +35,10 @@ export default function FirebaseAccess() {
     return onAuthStateChanged(firebaseAuth, (value) => { setUser(value); setReady(true); });
   }, []);
   useEffect(() => {
+    if (!syncEnabled) {
+      setFirebaseSyncStatus("disconnected", "Using local storage on this device.");
+      return;
+    }
     if (!user || !firebaseDb) return;
     let dirty = false;
     let editVersion = 0;
@@ -42,6 +48,16 @@ export default function FirebaseAccess() {
       if (dirty) return;
       setFirebaseSyncStatus("syncing");
       const localStores = readLocalStores();
+      if (localStorage.getItem(LOCAL_PENDING_KEY) === "1") {
+        try {
+          await setDoc(ref, { stores: localStores, updatedAt: Date.now() });
+          localStorage.removeItem(LOCAL_PENDING_KEY);
+          setFirebaseSyncStatus("synced");
+        } catch (reason) {
+          setFirebaseSyncStatus("error", reason instanceof Error ? reason.message : "Could not save local planner data.");
+        }
+        return;
+      }
       const cloudStores = snapshot.exists() && snapshot.data().stores && typeof snapshot.data().stores === "object"
         ? snapshot.data().stores as Record<string, string>
         : {};
@@ -102,7 +118,7 @@ export default function FirebaseAccess() {
     };
     window.addEventListener("planner-local-change", save);
     return () => { stop(); window.removeEventListener("planner-local-change", save); if (timer) window.clearTimeout(timer); };
-  }, [user]);
+  }, [user, syncEnabled]);
   if (!firebaseConfigured) return <div className="fixed bottom-4 right-4 z-50 rounded-2xl border bg-white px-4 py-3 text-xs shadow-lg">Add Firebase values to <code>.env.local</code></div>;
   if (!ready) return null;
   if (user) return null;

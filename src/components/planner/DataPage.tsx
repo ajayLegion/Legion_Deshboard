@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Cloud, CloudOff, Database, Download, Pencil, Trash2, Upload, X } from "lucide-react";
 import { clearDay, update as updateDay, type DayState } from "./store";
 import { calendarStore } from "./data/calendar";
+import { classAttendanceStore } from "./data/classAttendance";
 import { familyStore } from "./data/family";
 import { healthStore } from "./data/health";
 import { journalStore } from "./data/journal";
@@ -15,6 +16,7 @@ import { setFirebaseSyncEnabled, useFirebaseSyncEnabled, useFirebaseSyncStatus }
 const dataPages = [
   { key: "planner_day_v2", page: "Today", clear: clearDay, save: (value: unknown) => updateDay(() => value as DayState) },
   { key: "planner_calendar_v2", page: "Calendar", clear: calendarStore.clear, save: (value: unknown) => calendarStore.update(() => value as ReturnType<typeof calendarStore.get>) },
+  { key: "planner_class_attendance_v1", page: "Class attendance", clear: classAttendanceStore.clear, save: (value: unknown) => classAttendanceStore.update(() => value as ReturnType<typeof classAttendanceStore.get>) },
   { key: "planner_plans_v2", page: "Plans", clear: plansStore.clear, save: (value: unknown) => plansStore.update(() => value as ReturnType<typeof plansStore.get>) },
   { key: "planner_health_v2", page: "Health", clear: healthStore.clear, save: (value: unknown) => healthStore.update(() => value as ReturnType<typeof healthStore.get>) },
   { key: "planner_money_v2", page: "Money", clear: moneyStore.clear, save: (value: unknown) => moneyStore.update(() => value as ReturnType<typeof moneyStore.get>) },

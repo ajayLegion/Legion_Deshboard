@@ -7,7 +7,7 @@ import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from "luci
 import { firebaseAuth, firebaseDb, firebaseConfigured } from "./firebase";
 import { setFirebaseSyncStatus, useFirebaseSyncEnabled } from "./firebaseSyncStatus";
 
-const DATA_KEYS = ["planner_day_v2", "planner_calendar_v2", "planner_plans_v2", "planner_health_v2", "planner_money_v2", "planner_family_v2", "planner_journal_v2", "planner_review_v2", "planner_library_v2", "dl-calendar-tasks-v1"];
+const DATA_KEYS = ["planner_day_v2", "planner_calendar_v2", "planner_class_attendance_v1", "planner_plans_v2", "planner_health_v2", "planner_money_v2", "planner_family_v2", "planner_journal_v2", "planner_review_v2", "planner_library_v2", "dl-calendar-tasks-v1"];
 const LOCAL_PENDING_KEY = "planner_firebase_local_pending";
 const path = (uid: string) => doc(firebaseDb!, "users", uid, "planner", "data");
 const readLocalStores = () => {

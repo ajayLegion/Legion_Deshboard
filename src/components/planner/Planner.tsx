@@ -32,7 +32,8 @@ import { startLinks } from "./links";
 import { DayTimeline, FocusCard, HabitBoard, MoodCard, TasksCard, WeekCard } from "./widgets";
 import { plansStore, plansSummary } from "./data/plans";
 import { familyStore, familySummary } from "./data/family";
-import { calendarStore, classAttendanceKey, classesForDate, iso, type CalendarState, type ClassAttendanceStatus, type ClassSlot } from "./data/calendar";
+import { calendarStore, classesForDate, iso, type ClassSlot } from "./data/calendar";
+import { classAttendanceKey, classAttendanceStore, type ClassAttendanceStatus } from "./data/classAttendance";
 import { moneySummary, money as moneyFmt } from "./data/money";
 // import { booksRead, librarySummary } from "./data/library";
 
@@ -111,6 +112,7 @@ const WEATHER: { id: Weather; label: string; temp: number; Icon: typeof Sun }[] 
 
 function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay: () => void; go: (v: View) => void }) {
   const calendar = calendarStore.use() ?? calendarStore.get();
+  const attendance = classAttendanceStore.use() ?? classAttendanceStore.get();
   const todaysClasses = classesForDate(calendar, iso(now));
   const [wx, setWx] = useState(0);
   const weather = WEATHER[wx];
@@ -258,7 +260,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
       {/* Today at a glance: water, steps, reading, money, trips (each tile opens its page) */}
       <LifeRow go={go} />
 
-      <ClassAttendance date={iso(now)} calendar={calendar} classes={todaysClasses} go={go} />
+      <ClassAttendance date={iso(now)} records={attendance.records} classes={todaysClasses} go={go} />
 
 
       {/* Evening: look back first (unfinished tasks, mood), then the rest */}
@@ -284,7 +286,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
   );
 }
 
-function ClassAttendance({ date, calendar, classes, go }: { date: string; calendar: CalendarState; classes: ClassSlot[]; go: (v: View) => void }) {
+function ClassAttendance({ date, records, classes, go }: { date: string; records: Record<string, ClassAttendanceStatus>; classes: ClassSlot[]; go: (v: View) => void }) {
   const labels: Record<ClassAttendanceStatus, string> = {
     going: "Going",
     "not-going": "Not going",
@@ -292,12 +294,12 @@ function ClassAttendance({ date, calendar, classes, go }: { date: string; calend
     absent: "Absent",
   };
   const record = (classId: string, value: string) => {
-    calendarStore.update((state) => {
-      const classAttendance = { ...(state.classAttendance ?? {}) };
+    classAttendanceStore.update((state) => {
+      const next = { ...state.records };
       const key = classAttendanceKey(date, classId);
-      if (value) classAttendance[key] = value as ClassAttendanceStatus;
-      else delete classAttendance[key];
-      return { ...state, classAttendance };
+      if (value) next[key] = value as ClassAttendanceStatus;
+      else delete next[key];
+      return { records: next };
     });
   };
 
@@ -323,7 +325,7 @@ function ClassAttendance({ date, calendar, classes, go }: { date: string; calend
               <select
                 className="dl-input dl-select h-9 w-full max-w-[150px] text-xs"
                 aria-label={`Attendance for ${item.title}`}
-                value={calendar.classAttendance?.[classAttendanceKey(date, item.id)] ?? ""}
+                value={records[classAttendanceKey(date, item.id)] ?? ""}
                 onChange={(event) => record(item.id, event.target.value)}
               >
                 <option value="">Record status</option>

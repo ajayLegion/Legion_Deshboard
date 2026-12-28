@@ -41,12 +41,9 @@ export interface ClassSlot {
   where?: string;
 }
 
-export type ClassAttendanceStatus = "going" | "not-going" | "attended" | "absent";
-
 export interface CalendarState {
   events: CalEvent[];
   classes?: ClassSlot[];
-  classAttendance?: Record<string, ClassAttendanceStatus>;
 }
 
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -63,8 +60,6 @@ export const CLASS_TIME_SLOTS = [
   { start: 14 * 60 + 25, end: 15 * 60 + 20 },
   { start: 15 * 60 + 20, end: 16 * 60 + 15 },
 ];
-
-export const classAttendanceKey = (date: string, classId: string) => `${date}:${classId}`;
 
 export function classesForDate(state: CalendarState, date: string) {
   const day = (new Date(`${date}T12:00:00`).getDay() + 6) % 7;

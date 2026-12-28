@@ -1,0 +1,30 @@
+"use client";
+
+import { registerStore } from "../kv";
+import { calendarStore, type CalendarState } from "./calendar";
+
+export type ClassAttendanceStatus = "going" | "not-going" | "attended" | "absent";
+
+export interface ClassAttendanceState {
+  records: Record<string, ClassAttendanceStatus>;
+}
+
+export const classAttendanceKey = (date: string, classId: string) => `${date}:${classId}`;
+
+export const classAttendanceStore = registerStore<ClassAttendanceState>(
+  "planner_class_attendance_v1",
+  { records: {} },
+);
+
+// Move attendance records written by earlier versions out of the Calendar store.
+type LegacyCalendarState = CalendarState & { classAttendance?: Record<string, ClassAttendanceStatus> };
+const legacyCalendar = calendarStore.get() as LegacyCalendarState;
+if (Object.prototype.hasOwnProperty.call(legacyCalendar, "classAttendance")) {
+  const legacyRecords = legacyCalendar.classAttendance ?? {};
+  if (Object.keys(legacyRecords).length) {
+    classAttendanceStore.update((state) => ({ records: { ...legacyRecords, ...state.records } }));
+  }
+  const cleaned = { ...legacyCalendar } as LegacyCalendarState;
+  delete cleaned.classAttendance;
+  calendarStore.update(() => cleaned);
+}

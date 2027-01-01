@@ -110,7 +110,7 @@ export default function MoneyPage({ now }: { now: Date }) {
     cycleStartDate: todayKey,
     cycleDays: "30",
     graceDays: "15",
-    interestRate: "",
+    interestRate: "42",
   });
   const [loanDraft, setLoanDraft] = useState({
     name: "",
@@ -342,7 +342,7 @@ export default function MoneyPage({ now }: { now: Date }) {
     const balance = Number(cardDraft.balance);
     const limit = Number(cardDraft.limit);
     const dueDay = cardDraft.dueDay ? Number(cardDraft.dueDay) : null;
-    const minimumPayment = Number(cardDraft.minimumPayment) || 0;
+    const minimumPayment = Number(cardDraft.minimumPayment) || balance * 0.05;
     if (
       !cardDraft.name.trim() ||
       !Number.isFinite(balance) ||
@@ -364,7 +364,7 @@ export default function MoneyPage({ now }: { now: Date }) {
       cycleStartDate: cardDraft.cycleStartDate || todayKey,
       cycleDays: Math.max(1, Number(cardDraft.cycleDays) || 30),
       graceDays: Math.max(0, Number(cardDraft.graceDays) || 0),
-      interestRate: Math.max(0, Number(cardDraft.interestRate) || 0),
+      interestRate: Math.max(0, Number(cardDraft.interestRate) || 42),
       transactions: [],
     };
     moneyStore.update((current) => ({ ...current, creditCards: [...current.creditCards, card] }));
@@ -378,7 +378,7 @@ export default function MoneyPage({ now }: { now: Date }) {
       cycleStartDate: todayKey,
       cycleDays: "30",
       graceDays: "15",
-      interestRate: "",
+      interestRate: "42",
     });
     setShowCardForm(false);
   }
@@ -1342,11 +1342,11 @@ export default function MoneyPage({ now }: { now: Date }) {
             <input className="dl-input h-10 min-w-0" type="number" min="0" step="0.01" placeholder="Current balance" aria-label="Credit card balance" value={cardDraft.balance} onChange={(e) => setCardDraft((s) => ({ ...s, balance: e.target.value }))} />
             <input className="dl-input h-10 min-w-0" type="number" min="0.01" step="0.01" placeholder="Credit limit" aria-label="Credit limit" value={cardDraft.limit} onChange={(e) => setCardDraft((s) => ({ ...s, limit: e.target.value }))} />
             <input className="dl-input h-10 min-w-0" type="number" min="1" max="31" placeholder="Due day (optional)" aria-label="Card due day of month" value={cardDraft.dueDay} onChange={(e) => setCardDraft((s) => ({ ...s, dueDay: e.target.value }))} />
-            <input className="dl-input h-10 min-w-0" type="number" min="0" step="0.01" placeholder="Minimum payment" aria-label="Card minimum payment" value={cardDraft.minimumPayment} onChange={(e) => setCardDraft((s) => ({ ...s, minimumPayment: e.target.value }))} />
+            <input className="dl-input h-10 min-w-0" type="number" min="0" step="0.01" placeholder="Minimum payment (default 5%)" aria-label="Card minimum payment (defaults to 5% of balance)" value={cardDraft.minimumPayment} onChange={(e) => setCardDraft((s) => ({ ...s, minimumPayment: e.target.value }))} />
             <label className="text-[11px] font-semibold text-[var(--dl-ink-3)]">Cycle anchor date<input className="dl-input mt-1 h-10 w-full text-[12px]" type="date" value={cardDraft.cycleStartDate} onChange={(e) => setCardDraft((s) => ({ ...s, cycleStartDate: e.target.value }))} /></label>
             <label className="text-[11px] font-semibold text-[var(--dl-ink-3)]">Cycle days<input className="dl-input mt-1 h-10 w-full text-[12px]" type="number" min="1" value={cardDraft.cycleDays} onChange={(e) => setCardDraft((s) => ({ ...s, cycleDays: e.target.value }))} /></label>
             <label className="text-[11px] font-semibold text-[var(--dl-ink-3)]">Grace days<input className="dl-input mt-1 h-10 w-full text-[12px]" type="number" min="0" value={cardDraft.graceDays} onChange={(e) => setCardDraft((s) => ({ ...s, graceDays: e.target.value }))} /></label>
-            <label className="text-[11px] font-semibold text-[var(--dl-ink-3)]">APR %<input className="dl-input mt-1 h-10 w-full text-[12px]" type="number" min="0" step="0.01" placeholder="Optional" value={cardDraft.interestRate} onChange={(e) => setCardDraft((s) => ({ ...s, interestRate: e.target.value }))} /></label>
+            <label className="text-[11px] font-semibold text-[var(--dl-ink-3)]">APR %<input className="dl-input mt-1 h-10 w-full text-[12px]" type="number" min="0" step="0.01" placeholder="42" value={cardDraft.interestRate} onChange={(e) => setCardDraft((s) => ({ ...s, interestRate: e.target.value }))} /></label>
             <div className="flex justify-end gap-2 pt-1 sm:col-span-2">
               <button type="button" className="dl-btn dl-btn-ghost h-10 px-4" onClick={() => setShowCardForm(false)}>Cancel</button>
               <button className="dl-btn dl-btn-primary h-10 px-4" disabled={!cardDraft.name.trim() || Number(cardDraft.balance) < 0 || Number(cardDraft.limit) <= 0}><Plus className="h-3.5 w-3.5" /> Add credit card</button>
@@ -1595,7 +1595,7 @@ function CreditCardRow({
           <input className="dl-input h-8 min-w-0" type="date" aria-label="Cycle start date" value={draft.cycleStartDate ?? ""} onChange={(e) => setDraft({ ...draft, cycleStartDate: e.target.value })} />
           <input className="dl-input h-8 min-w-0" type="number" min="1" aria-label="Billing cycle days" value={draft.cycleDays ?? 30} onChange={(e) => setDraft({ ...draft, cycleDays: Number(e.target.value) })} />
           <input className="dl-input h-8 min-w-0" type="number" min="0" aria-label="Grace period days" value={draft.graceDays ?? 15} onChange={(e) => setDraft({ ...draft, graceDays: Number(e.target.value) })} />
-          <input className="dl-input h-8 min-w-0" type="number" min="0" step="0.01" aria-label="Card APR percent" value={draft.interestRate ?? 0} onChange={(e) => setDraft({ ...draft, interestRate: Number(e.target.value) })} placeholder="APR %" />
+          <input className="dl-input h-8 min-w-0" type="number" min="0" step="0.01" aria-label="Card APR percent" value={draft.interestRate ?? 42} onChange={(e) => setDraft({ ...draft, interestRate: Number(e.target.value) })} placeholder="APR %" />
           <input className="dl-input h-8 min-w-0" type="number" min="1" max="31" aria-label="Card due day of month" value={draft.dueDay ?? ""} onChange={(e) => setDraft({ ...draft, dueDay: e.target.value ? Number(e.target.value) : null })} placeholder="Due day" />
           <input className="dl-input h-8 min-w-0" type="number" min="0" step="0.01" aria-label="Minimum card payment" value={draft.minimumPayment} onChange={(e) => setDraft({ ...draft, minimumPayment: Number(e.target.value) })} placeholder="Minimum payment" />
           <div className="flex gap-2 sm:col-span-2">
@@ -1617,13 +1617,16 @@ function CreditCardRow({
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--dl-track)]"><div className="h-full rounded-full bg-[var(--dl-primary)]" style={{ width: `${utilization}%` }} /></div>
           <p className="mt-2 text-[11px] text-[var(--dl-ink-2)]">
             Cycle: {cycleStart}–{cycleEnd} · {graceDays}-day grace · {inPrevGrace ? `last statement due ${paymentDue}` : `payment due ${paymentDue}`}
-            {card.interestRate ? ` · APR ${card.interestRate}%` : ""}
+            {` · APR ${card.interestRate ?? 42}%`}
           </p>
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             <SmallMetric label="Purchases" value={money(cyclePurchases)} note="this cycle" tone="sky" />
             <SmallMetric label="Interest & fees" value={money(cycleCharges)} note="this cycle" tone="coral" />
             <SmallMetric label="Payments" value={money(cyclePayments)} note="this cycle" tone="green" />
           </div>
+          <p className="mt-2 text-[10px] text-[var(--dl-ink-3)]">
+            Estimated interest: {money(cyclePurchases * ((card.interestRate ?? 42) / 100) * (card.cycleDays ?? 30) / 365)} ({card.cycleDays ?? 30} days) · Typical minimum due: {money(card.minimumPayment || card.balance * 0.05)} (5.0% of balance)
+          </p>
           <form onSubmit={submitTransaction} className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
             <select className="dl-input dl-select h-9" aria-label="Credit card activity type" value={type} onChange={(e) => setType(e.target.value as CreditTransaction["type"])}>
               <option value="purchase">Purchase</option>
@@ -1645,7 +1648,7 @@ function CreditCardRow({
             )}
             <button className="dl-btn dl-btn-ghost h-9" disabled={Number(amount) <= 0 || (type === "purchase" && !note.trim()) || (type === "payment" && Number(amount) > card.balance)}><Plus className="h-3.5 w-3.5" /> Log</button>
           </form>
-          <p className="mt-1 text-[10px] text-[var(--dl-ink-3)]">Purchases and statement charges count toward monthly spend. Payments lower the card balance. Log interest when it appears on your statement; no interest is estimated automatically.</p>
+          <p className="mt-1 text-[10px] text-[var(--dl-ink-3)]">Estimated interest uses cycle purchases × APR × cycle days ÷ 365. Purchases and statement charges count toward monthly spend; payments lower the card balance.</p>
           {(card.transactions?.length ?? 0) > 0 && (
             <div className="mt-2 rounded-xl bg-[var(--dl-surface-2)] px-3 py-1">
               {[...(card.transactions ?? [])].slice(-3).reverse().map((transaction) => (

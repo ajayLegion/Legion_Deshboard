@@ -56,6 +56,7 @@ export interface Note {
 
 export interface DayState {
   v: 1;
+  date: string;
   name: string;
   blocks: Block[];
   tasks: Task[];
@@ -67,6 +68,7 @@ export interface DayState {
 
 export const SEED: DayState = {
   v: 1,
+  date: "",
   name: "",
   blocks: [],
   tasks: [],
@@ -82,6 +84,46 @@ let state: DayState = SEED;
 let loaded = false;
 const listeners = new Set<() => void>();
 
+const localDateKey = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+function weekStart(dateKey: string) {
+  const date = new Date(`${dateKey}T12:00:00`);
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return localDateKey(date);
+}
+
+function rollover(state: DayState, today: string): DayState {
+  if (!state.date) return { ...state, date: today };
+  if (state.date >= today) return state.date === today ? state : { ...state, date: today };
+  const day = (new Date(`${today}T12:00:00`).getDay() + 6) % 7;
+  const newWeek = weekStart(state.date) !== weekStart(today);
+  return {
+    ...state,
+    date: today,
+    blocks: [],
+    tasks: state.tasks.map((task) => ({ ...task, done: false, top: false })),
+    habits: state.habits.map((habit) => ({
+      ...habit,
+      week: newWeek
+        ? Array(7).fill(false)
+        : habit.week.map((done, index) => index === day ? false : done),
+    })),
+    notes: [],
+    mood: null,
+    focus: SEED.focus,
+  };
+}
+
+function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    window.dispatchEvent(new Event("planner-local-change"));
+  } catch {
+    /* storage full or blocked: still works for this visit */
+  }
+}
+
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
@@ -89,7 +131,10 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw) as DayState;
-      if (s && s.v === 1) state = s;
+      if (s && s.v === 1) state = rollover({ ...SEED, ...s }, localDateKey());
+      if (state.date !== (s as DayState | undefined)?.date) persist();
+    } else {
+      state = { ...SEED, date: localDateKey() };
     }
   } catch {
     /* keep the seed */
@@ -97,23 +142,30 @@ function load() {
 }
 
 export function update(fn: (s: DayState) => DayState) {
+  load();
+  state = rollover(state, localDateKey());
   state = fn(state);
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-    window.dispatchEvent(new Event("planner-local-change"));
-  } catch {
-    /* storage full or blocked: still works for this visit */
-  }
+  persist();
+  listeners.forEach((l) => l());
+}
+
+/** Apply the daily rollover while the planner stays open across midnight. */
+export function rolloverDay() {
+  load();
+  const next = rollover(state, localDateKey());
+  if (next === state) return;
+  state = next;
+  persist();
   listeners.forEach((l) => l());
 }
 
 export function resetDay() {
-  update(() => SEED);
+  update(() => ({ ...SEED, date: localDateKey() }));
 }
 
 export function clearDay() {
   load();
-  state = SEED;
+  state = { ...SEED, date: localDateKey() };
   try {
     localStorage.removeItem(KEY);
     window.dispatchEvent(new Event("planner-local-change"));
@@ -129,6 +181,7 @@ export function subscribeDay(l: () => void) {
 
 export function getDay() {
   load();
+  rolloverDay();
   return state;
 }
 

@@ -22,7 +22,7 @@ import { CURRENCY, daysUntil, moneyStore, recordSpend, spentToday } from "./data
 import { journalStore, journalSummary } from "./data/journal";
 import CloseDay, { type DayStat } from "./CloseDay";
 import { CountUp, RiseText, Ticker, burst, trail } from "./motion";
-import { fmt, useDay, type DayState, type Tone } from "./store";
+import { fmt, rolloverDay, useDay, type DayState, type Tone } from "./store";
 import { toggleTheme, useTheme } from "./theme";
 import WeeklyReview, { weeklyReview } from "./WeeklyReview";
 import DayScene, { DAY_END, DAY_START, PHASE_HOUR, phaseFor, type Phase, type Weather } from "./DayScene";
@@ -73,7 +73,10 @@ function useClock() {
       }
       return d;
     };
-    const refresh = () => setNow(make());
+    const refresh = () => {
+      rolloverDay();
+      setNow(make());
+    };
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };

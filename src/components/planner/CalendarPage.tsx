@@ -533,77 +533,6 @@ export default function CalendarPage({ now }: { now: Date }) {
         </div>
       )}
 
-      <section className="dl-card min-w-0 p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="dl-eyebrow">Weekly schedule · Section A</p>
-            <h2 className="dl-display mt-1 text-[26px]">6th Semester timetable</h2>
-            <p className="mt-1 text-xs text-[var(--dl-ink-3)]">Add classes to the weekday slots. Your day will show attendance controls for each scheduled class.</p>
-          </div>
-          <span className="rounded-full bg-[var(--dl-surface-2)] px-3 py-1.5 text-[11px] font-semibold text-[var(--dl-ink-2)]">{classSlots.length} class{classSlots.length === 1 ? "" : "es"} added</span>
-        </div>
-
-        <form onSubmit={saveClass} className="mb-4 grid gap-2 rounded-2xl bg-[var(--dl-surface-2)] p-3 sm:grid-cols-[110px_145px_minmax(140px,1fr)_minmax(130px,.8fr)_auto]">
-          <label className="sr-only" htmlFor="class-day">Class day</label>
-          <select id="class-day" className="dl-input dl-select h-10" value={classDay} onChange={(event) => setClassDay(Number(event.target.value))}>
-            {CLASS_DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}
-          </select>
-          <label className="sr-only" htmlFor="class-time">Class time</label>
-          <select id="class-time" className="dl-input dl-select h-10" value={classSlotIndex} onChange={(event) => setClassSlotIndex(Number(event.target.value))}>
-            {CLASS_TIME_SLOTS.map((slot, index) => !slot.label && <option key={slot.start} value={index}>{timeLabel(slot.start)}–{timeLabel(slot.end)}</option>)}
-          </select>
-          <label className="sr-only" htmlFor="class-title">Subject or class name</label>
-          <input ref={classTitleRef} id="class-title" className="dl-input h-10" placeholder="Subject or class name" value={classTitle} onChange={(event) => setClassTitle(event.target.value)} maxLength={60} />
-          <label className="sr-only" htmlFor="class-location">Room or location</label>
-          <input id="class-location" className="dl-input h-10" placeholder="Room (optional)" value={classWhere} onChange={(event) => setClassWhere(event.target.value)} maxLength={60} />
-          <div className="flex gap-2">
-            <button type="submit" disabled={!classTitle.trim()} className="dl-btn dl-btn-primary h-10 flex-1 px-3 text-xs disabled:opacity-40">
-              {editingClassId ? <><Check className="h-3.5 w-3.5" /> Save</> : <><Plus className="h-3.5 w-3.5" /> Add</>}
-            </button>
-            {editingClassId && <button type="button" onClick={() => { setEditingClassId(null); setClassTitle(""); setClassWhere(""); }} className="dl-btn dl-btn-ghost h-10 px-3 text-xs">Cancel</button>}
-          </div>
-        </form>
-
-        <div className="overflow-x-auto rounded-2xl border" style={{ borderColor: "var(--dl-line)" }}>
-          <table className="w-full min-w-[760px] border-collapse text-left">
-            <thead>
-              <tr className="bg-[var(--dl-surface-2)]">
-                <th className="w-[120px] border-b px-3 py-2.5 text-[10px] font-bold tracking-wide text-[var(--dl-ink-3)]" style={{ borderColor: "var(--dl-line)" }}>TIME</th>
-                {CLASS_DAYS.map((day) => <th key={day} className="border-b px-3 py-2.5 text-[10px] font-bold tracking-wide text-[var(--dl-ink-3)]" style={{ borderColor: "var(--dl-line)" }}>{day.toUpperCase()}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {CLASS_TIME_SLOTS.map((slot, slotIndex) => (
-                <tr key={slot.start} className={slot.label ? "bg-[var(--dl-surface-2)]/70" : ""}>
-                  <th className="border-b px-3 py-2 align-top text-[10.5px] font-semibold tabular-nums text-[var(--dl-ink-2)]" style={{ borderColor: "var(--dl-line)" }}>
-                    {timeLabel(slot.start)}<span className="block font-normal text-[var(--dl-ink-3)]">{timeLabel(slot.end)}</span>
-                  </th>
-                  {slot.label ? (
-                    <td colSpan={5} className="border-b px-3 py-2 text-center text-[10px] font-bold tracking-[.16em] text-[var(--dl-ink-3)]" style={{ borderColor: "var(--dl-line)" }}>{slot.label.toUpperCase()}</td>
-                  ) : CLASS_DAYS.map((day, dayIndex) => {
-                    const items = classSlots.filter((item) => item.day === dayIndex && item.start === slot.start);
-                    return (
-                      <td key={day} className="h-[58px] min-w-[120px] border-b border-l px-1.5 py-1 align-top" style={{ borderColor: "var(--dl-line)" }}>
-                        {items.length ? <div className="space-y-1">{items.map((item) => (
-                          <div key={item.id} className="group rounded-xl border border-blue-200 bg-blue-50 px-2 py-1.5 text-blue-950">
-                            <p className="truncate text-[11px] font-semibold" title={item.title}>{item.title}</p>
-                            {item.where && <p className="truncate text-[9.5px] text-blue-800/70" title={item.where}>{item.where}</p>}
-                            <div className="mt-1 flex gap-2 text-[9px] font-semibold text-blue-800/75">
-                              <button type="button" onClick={() => editClass(item)} className="inline-flex items-center gap-0.5 hover:text-blue-950"><Pencil className="h-2.5 w-2.5" /> Edit</button>
-                              <button type="button" onClick={() => removeClass(item.id)} className="inline-flex items-center gap-0.5 hover:text-rose-700"><Trash2 className="h-2.5 w-2.5" /> Remove</button>
-                            </div>
-                          </div>
-                        ))}</div> : <button type="button" onClick={() => startClassAt(dayIndex, slotIndex)} className="flex h-full min-h-[42px] w-full items-center justify-center gap-1 rounded-lg text-[10px] font-medium text-[var(--dl-ink-3)] hover:bg-[var(--dl-surface-2)] hover:text-[var(--dl-primary)]"><Plus className="h-3 w-3" /> Add class</button>}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <div className="space-y-5">
         {/* Calendar Card */}
         <div className="dl-card flex h-full min-w-0 flex-col p-5 sm:p-6">
@@ -1272,6 +1201,77 @@ export default function CalendarPage({ now }: { now: Date }) {
           </div>
         </div>
       </div>
+      <section className="dl-card min-w-0 p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="dl-eyebrow">Weekly schedule · Section A</p>
+            <h2 className="dl-display mt-1 text-[26px]">6th Semester timetable</h2>
+            <p className="mt-1 text-xs text-[var(--dl-ink-3)]">Add classes to the weekday slots. Your day will show attendance controls for each scheduled class.</p>
+          </div>
+          <span className="rounded-full bg-[var(--dl-surface-2)] px-3 py-1.5 text-[11px] font-semibold text-[var(--dl-ink-2)]">{classSlots.length} class{classSlots.length === 1 ? "" : "es"} added</span>
+        </div>
+
+        <form onSubmit={saveClass} className="mb-4 grid gap-2 rounded-2xl bg-[var(--dl-surface-2)] p-3 sm:grid-cols-[110px_145px_minmax(140px,1fr)_minmax(130px,.8fr)_auto]">
+          <label className="sr-only" htmlFor="class-day">Class day</label>
+          <select id="class-day" className="dl-input dl-select h-10" value={classDay} onChange={(event) => setClassDay(Number(event.target.value))}>
+            {CLASS_DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="class-time">Class time</label>
+          <select id="class-time" className="dl-input dl-select h-10" value={classSlotIndex} onChange={(event) => setClassSlotIndex(Number(event.target.value))}>
+            {CLASS_TIME_SLOTS.map((slot, index) => !slot.label && <option key={slot.start} value={index}>{timeLabel(slot.start)}–{timeLabel(slot.end)}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="class-title">Subject or class name</label>
+          <input ref={classTitleRef} id="class-title" className="dl-input h-10" placeholder="Subject or class name" value={classTitle} onChange={(event) => setClassTitle(event.target.value)} maxLength={60} />
+          <label className="sr-only" htmlFor="class-location">Room or location</label>
+          <input id="class-location" className="dl-input h-10" placeholder="Room (optional)" value={classWhere} onChange={(event) => setClassWhere(event.target.value)} maxLength={60} />
+          <div className="flex gap-2">
+            <button type="submit" disabled={!classTitle.trim()} className="dl-btn dl-btn-primary h-10 flex-1 px-3 text-xs disabled:opacity-40">
+              {editingClassId ? <><Check className="h-3.5 w-3.5" /> Save</> : <><Plus className="h-3.5 w-3.5" /> Add</>}
+            </button>
+            {editingClassId && <button type="button" onClick={() => { setEditingClassId(null); setClassTitle(""); setClassWhere(""); }} className="dl-btn dl-btn-ghost h-10 px-3 text-xs">Cancel</button>}
+          </div>
+        </form>
+
+        <div className="overflow-x-auto rounded-2xl border" style={{ borderColor: "var(--dl-line)" }}>
+          <table className="w-full min-w-[760px] border-collapse text-left">
+            <thead>
+              <tr className="bg-[var(--dl-surface-2)]">
+                <th className="w-[120px] border-b px-3 py-2.5 text-[10px] font-bold tracking-wide text-[var(--dl-ink-3)]" style={{ borderColor: "var(--dl-line)" }}>TIME</th>
+                {CLASS_DAYS.map((day) => <th key={day} className="border-b px-3 py-2.5 text-[10px] font-bold tracking-wide text-[var(--dl-ink-3)]" style={{ borderColor: "var(--dl-line)" }}>{day.toUpperCase()}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {CLASS_TIME_SLOTS.map((slot, slotIndex) => (
+                <tr key={slot.start} className={slot.label ? "bg-[var(--dl-surface-2)]/70" : ""}>
+                  <th className="border-b px-3 py-2 align-top text-[10.5px] font-semibold tabular-nums text-[var(--dl-ink-2)]" style={{ borderColor: "var(--dl-line)" }}>
+                    {timeLabel(slot.start)}<span className="block font-normal text-[var(--dl-ink-3)]">{timeLabel(slot.end)}</span>
+                  </th>
+                  {slot.label ? (
+                    <td colSpan={5} className="border-b px-3 py-2 text-center text-[10px] font-bold tracking-[.16em] text-[var(--dl-ink-3)]" style={{ borderColor: "var(--dl-line)" }}>{slot.label.toUpperCase()}</td>
+                  ) : CLASS_DAYS.map((day, dayIndex) => {
+                    const items = classSlots.filter((item) => item.day === dayIndex && item.start === slot.start);
+                    return (
+                      <td key={day} className="h-[58px] min-w-[120px] border-b border-l px-1.5 py-1 align-top" style={{ borderColor: "var(--dl-line)" }}>
+                        {items.length ? <div className="space-y-1">{items.map((item) => (
+                          <div key={item.id} className="group rounded-xl border border-blue-200 bg-blue-50 px-2 py-1.5 text-blue-950">
+                            <p className="truncate text-[11px] font-semibold" title={item.title}>{item.title}</p>
+                            {item.where && <p className="truncate text-[9.5px] text-blue-800/70" title={item.where}>{item.where}</p>}
+                            <div className="mt-1 flex gap-2 text-[9px] font-semibold text-blue-800/75">
+                              <button type="button" onClick={() => editClass(item)} className="inline-flex items-center gap-0.5 hover:text-blue-950"><Pencil className="h-2.5 w-2.5" /> Edit</button>
+                              <button type="button" onClick={() => removeClass(item.id)} className="inline-flex items-center gap-0.5 hover:text-rose-700"><Trash2 className="h-2.5 w-2.5" /> Remove</button>
+                            </div>
+                          </div>
+                        ))}</div> : <button type="button" onClick={() => startClassAt(dayIndex, slotIndex)} className="flex h-full min-h-[42px] w-full items-center justify-center gap-1 rounded-lg text-[10px] font-medium text-[var(--dl-ink-3)] hover:bg-[var(--dl-surface-2)] hover:text-[var(--dl-primary)]"><Plus className="h-3 w-3" /> Add class</button>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { healthStore, healthSummary, waterForToday, WATER_BOTTLE_ML, formatLitre
 // import { libraryStore, librarySummary, readPages, hasCover } from "./data/library";
 import { CURRENCY, moneyStore, moneySummary } from "./data/money";
 import { plansStore, plansSummary } from "./data/plans";
-import { familyStore, familySummary } from "./data/family";
+
 
 type Go = (v: "health" | "library" | "money" | "plans" | "family") => void;
 
@@ -104,13 +104,13 @@ export default function LifeRow({ go }: { go: Go }) {
   // const ls = libraryStore.use();
   const ms = moneyStore.use();
   const ps = plansStore.use();
-  const fs = familyStore.use();
-  if (!hs || !ms || !ps || !fs) return null;
+ 
+  if (!hs || !ms || !ps  ) return null;
   const h = healthSummary(hs);
   // const l = librarySummary(ls);
   const m = moneySummary(ms);
   const p = plansSummary(ps);
-  const f = familySummary(fs);
+
   // const book = l.current;
   // const cover = book && hasCover(book.id) ? `${"https://smartduke.studio/demo/day-planner"}/covers/${book.id}.webp` : null;
 

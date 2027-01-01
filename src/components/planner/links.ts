@@ -20,7 +20,7 @@ import { healthStore, normalizeWater } from "./data/health";
 import { moneyStore } from "./data/money";
 import { plansStore } from "./data/plans";
 import { journalStore } from "./data/journal";
-import { familyStore } from "./data/family";
+
 
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const READ_GOAL = 20;
@@ -69,22 +69,7 @@ function syncJarGoals() {
   plansStore.update((s) => ({ ...s, goals: s.goals.map((g) => (g.jar ? { ...g, milestones: want(g) } : g)) }));
 }
 
-function syncGroceries() {
-  const h = healthStore.get();
-  const items = Array.from(new Set(h.meals.filter((m) => m.on).flatMap((m) => m.items)));
-  const f = familyStore.get();
-  const has = new Set(f.groceries.map((g) => g.text.toLowerCase()));
-  const add = items.filter((t) => !has.has(t.toLowerCase()));
-  const drop = f.groceries.filter((g) => g.from === "meals" && !g.done && !items.includes(g.text));
-  if (!add.length && !drop.length) return;
-  familyStore.update((s) => ({
-    ...s,
-    groceries: [
-      ...s.groceries.filter((g) => !drop.includes(g)),
-      ...add.map((text) => ({ id: uid(), text, who: s.people[0]?.id ?? "", done: h.bought.includes(text), from: "meals" as const })),
-    ],
-  }));
-}
+
 
 let started = false;
 /** Call once on the client. */
@@ -98,11 +83,11 @@ export function startLinks() {
     try {
       syncHabits();
       syncJarGoals();
-      syncGroceries();
+     
     } finally {
       busy = false;
     }
   };
-  [healthStore, moneyStore, journalStore, plansStore, familyStore].forEach((s) => s.subscribe(run));
+  [healthStore, moneyStore, journalStore, plansStore].forEach((s) => s.subscribe(run));
   run();
 }

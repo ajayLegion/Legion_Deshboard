@@ -44,18 +44,22 @@ const rand = (i: number) => {
 
 /** A smooth paper ridge across the width; returns the path and a y-at-x helper. */
 function ridge(W: number, base: number, amp: number, seed: number, steps: number) {
-  const pts = Array.from({ length: steps + 1 }, (_, i) => [(W / steps) * i, base - amp * (0.3 + 0.7 * rand(seed + i))] as const);
+  const width = Number.isFinite(W) ? Math.max(1, W) : 1;
+  const count = Number.isFinite(steps) ? Math.max(1, Math.floor(steps)) : 1;
+  const segmentWidth = width / count;
+  const pts = Array.from({ length: count + 1 }, (_, i) => [segmentWidth * i, base - amp * (0.3 + 0.7 * rand(seed + i))] as const);
   let d = `M-40 ${base + 600} L-40 ${pts[0][1]} L0 ${pts[0][1]}`;
-  for (let i = 0; i < steps; i++) {
+  for (let i = 0; i < count; i++) {
     const [x0, y0] = pts[i];
     const [x1, y1] = pts[i + 1];
     const mx = (x0 + x1) / 2;
     d += ` C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`;
   }
-  d += ` L${W + 40} ${pts[steps][1]} L${W + 40} ${base + 600} Z`;
+  d += ` L${width + 40} ${pts[count][1]} L${width + 40} ${base + 600} Z`;
   const yAt = (x: number) => {
-    const i = Math.max(0, Math.min(steps - 1, Math.floor(x / (W / steps))));
-    const t = (x - pts[i][0]) / (W / steps);
+    const safeX = Number.isFinite(x) ? Math.max(0, Math.min(width, x)) : 0;
+    const i = Math.max(0, Math.min(count - 1, Math.floor(safeX / segmentWidth)));
+    const t = (safeX - pts[i][0]) / segmentWidth;
     const e = t * t * (3 - 2 * t);
     return pts[i][1] + (pts[i + 1][1] - pts[i][1]) * e;
   };
@@ -121,7 +125,7 @@ export default function DayScene({
   const px = (depth: number) => ({ transform: `translate(calc(var(--mx, 0) * ${depth * -14}px), calc(var(--my, 0) * ${depth * -6}px))`, transition: "transform 0.6s cubic-bezier(0.22,1,0.36,1)" });
 
   const H = 640;
-  const W = Math.round(H * aspect);
+  const W = Math.max(1, Math.round(H * (Number.isFinite(aspect) ? aspect : 2.4)));
 
   const f = Math.max(0, Math.min(1, (minutes - DAY_START) / (DAY_END - DAY_START)));
   const sun = night ? { x: W * 0.56, y: H * 0.2 } : { x: W * (0.12 + 0.76 * f), y: H * (0.6 - 0.42 * Math.sin(Math.PI * f)) };

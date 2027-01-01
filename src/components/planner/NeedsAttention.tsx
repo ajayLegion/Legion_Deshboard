@@ -6,7 +6,7 @@ import { Panel, PanelHead } from "./ui";
 import { TONE, type Tone } from "./store";
 import { burst, cheer } from "./motion";
 import { CURRENCY, daysUntil, isPaid, monthKey, moneyStore, nextDue } from "./data/money";
-import { familyStore } from "./data/family";
+
 import { plansStore } from "./data/plans";
 
 type Row = { id: string; Icon: LucideIcon; tone: Tone; title: string; when: string; days: number; go: string; action?: { label: string; run: () => void } };
@@ -20,7 +20,7 @@ const whenLabel = (n: number) => (n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In 
  */
 export default function NeedsAttention({ now }: { now: Date }) {
   const money = moneyStore.use() ?? moneyStore.get();
-  const fam = familyStore.use() ?? familyStore.get();
+
   const plans = plansStore.use() ?? plansStore.get();
   const rows: Row[] = [];
 
@@ -45,48 +45,7 @@ export default function NeedsAttention({ now }: { now: Date }) {
     const n = inDays(d, now);
     if (n <= 14) rows.push({ id: `bd-${b.id}`, Icon: Cake, tone: "pink", title: `${b.name}'s birthday${b.age ? ` · turns ${b.age}` : ""}`, when: whenLabel(n), days: n, go: "family" });
   }
-  for (const p of fam.plants) {
-    const n = p.every - p.since;
-    if (n <= 0)
-      rows.push({
-        id: `pl-${p.id}`,
-        Icon: Flower2,
-        tone: "green",
-        title: `Water ${p.name}`,
-        when: n < 0 ? `${-n} ${-n === 1 ? "day" : "days"} late` : "Today",
-        days: n,
-        go: "family",
-        action: { label: "Watered", run: () => familyStore.update((s) => ({ ...s, plants: s.plants.map((x) => (x.id === p.id ? { ...x, since: 0 } : x)) })) },
-      });
-  }
-  // only the friend you've gone longest without calling
-  for (const f of [...fam.friends].sort((a, b) => b.last - b.every - (a.last - a.every)).slice(0, 1)) {
-    const over = f.last - f.every;
-    if (over >= 0)
-      rows.push({
-        id: `fr-${f.id}`,
-        Icon: Phone,
-        tone: "coral",
-        title: `Call ${f.name}`,
-        when: `${f.last} days since you spoke`,
-        days: 4,
-        go: "family",
-        action: { label: "Called", run: () => familyStore.update((s) => ({ ...s, friends: s.friends.map((x) => (x.id === f.id ? { ...x, last: 0 } : x)) })) },
-      });
-  }
-  const me = fam.people[0]?.id;
-  for (const c of fam.chores)
-    if (c.who === me && !c.done)
-      rows.push({
-        id: `ch-${c.id}`,
-        Icon: Wrench,
-        tone: "violet",
-        title: c.text,
-        when: "Your chore",
-        days: 2,
-        go: "family",
-        action: { label: "Done", run: () => familyStore.update((s) => ({ ...s, chores: s.chores.map((x) => (x.id === c.id ? { ...x, done: true } : x)) })) },
-      });
+ 
   for (const t of plans.trips) {
     const n = inDays(new Date(`${t.date}T12:00:00`), now);
     const left = t.list.filter((x) => !x.done).length;

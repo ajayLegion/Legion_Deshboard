@@ -5,7 +5,6 @@ import { Check, Cloud, CloudOff, Database, Download, Pencil, Trash2, Upload, X }
 import { clearDay, update as updateDay, type DayState } from "./store";
 import { calendarStore } from "./data/calendar";
 import { classAttendanceStore } from "./data/classAttendance";
-import { familyStore } from "./data/family";
 import { healthStore } from "./data/health";
 import { journalStore } from "./data/journal";
 import { moneyStore } from "./data/money";
@@ -21,7 +20,7 @@ const dataPages = [
   { key: "planner_plans_v2", page: "Plans", clear: plansStore.clear, save: (value: unknown) => plansStore.update(() => value as ReturnType<typeof plansStore.get>) },
   { key: "planner_health_v2", page: "Health", clear: healthStore.clear, save: (value: unknown) => healthStore.update(() => value as ReturnType<typeof healthStore.get>) },
   { key: "planner_money_v2", page: "Money", clear: moneyStore.clear, save: (value: unknown) => moneyStore.update(() => value as ReturnType<typeof moneyStore.get>) },
-  { key: "planner_family_v2", page: "Family", clear: familyStore.clear, save: (value: unknown) => familyStore.update(() => value as ReturnType<typeof familyStore.get>) },
+ 
   { key: "planner_journal_v2", page: "Journal", clear: journalStore.clear, save: (value: unknown) => journalStore.update(() => value as ReturnType<typeof journalStore.get>) },
   { key: "planner_review_v2", page: "Weekly review", clear: reviewStore.clear, save: (value: unknown) => reviewStore.update(() => value as ReturnType<typeof reviewStore.get>) },
   { key: "planner_ideas_v1", page: "Ideas inbox", clear: ideasStore.clear, save: (value: unknown) => ideasStore.update(() => value as ReturnType<typeof ideasStore.get>) },

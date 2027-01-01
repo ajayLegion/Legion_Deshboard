@@ -294,8 +294,8 @@ export default function HealthPage() {
           <StepRoute />
 
           <div className="relative mt-7 flex h-44 items-end gap-2 border-b border-slate-100 pb-7">
-            <div className="pointer-events-none absolute inset-x-0 top-[18%] border-t border-dashed border-emerald-600/40" />
-            <span className="pointer-events-none absolute right-0 top-[11%] text-[10px] font-semibold text-emerald-700">Goal {Math.round(health.steps.goal / 1000)}k</span>
+            <div className="pointer-events-none absolute inset-x-0 top-[0%] border-t border-dashed border-emerald-600/40" />
+            <span className="pointer-events-none absolute right-0 top-[-10%] text-[10px] font-semibold text-emerald-700">Goal {Math.round(health.steps.goal / 1000)}k</span>
             {days.map((day, index) => {
               const value = health.steps.week[index] ?? (index === todayIndex ? health.steps.today : 0);
               const height = Math.max(3, Math.min(100, (value / Math.max(1, health.steps.goal)) * 100));

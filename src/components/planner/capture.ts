@@ -16,8 +16,6 @@ import { calendarStore, iso, type Kind } from "./data/calendar";
 import { CURRENCY, recordSpend, type Cat } from "./data/money";
 import { formatLitres, healthStore, waterForToday, WATER_BOTTLE_ML } from "./data/health";
 import { plansStore } from "./data/plans";
-import { familyStore } from "./data/family";
-
 export type CaptureType = "auto" | "task" | "event" | "habit" | "expense" | "note" | "health" | "reading" | "goal" | "mood";
 
 export interface Plan {

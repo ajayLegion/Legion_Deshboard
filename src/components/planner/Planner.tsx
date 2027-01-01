@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { BookOpen, CalendarDays, Cloud, CloudRain, CloudSnow, Database, HeartPulse, House, LogOut, Moon, MoonStar, Mountain, NotebookPen, PenLine, Plus, Search, Sun, Sunrise, Sunset, SunMoon, Sparkles, Users, Wallet, X, Check, Droplets, Footprints, Target, BookMarked, Receipt, CalendarClock, Plane, Flower2 } from "lucide-react";
+import { BookOpen, CalendarDays, Cloud, CloudRain, CloudSnow, Database, HeartPulse, House, Lightbulb, LogOut, Moon, MoonStar, Mountain, NotebookPen, PenLine, Plus, Search, Sun, Sunrise, Sunset, SunMoon, Sparkles, Users, Wallet, X, Check, Droplets, Footprints, Target, BookMarked, Receipt, CalendarClock, Plane, Flower2 } from "lucide-react";
 import CalendarPage from "./CalendarPage";
 import MoneyPage from "./MoneyPage";
 import HealthPage from "./HealthPage";
 import JournalPage from "./JournalPage";
 import DataPage from "./DataPage";
+import IdeasPage from "./IdeasPage";
 import FirebaseAccess from "./FirebaseAccess";
 import { firebaseAuth } from "./firebase";
 import PlansPage from "./PlansPage";
@@ -37,7 +38,7 @@ import { classAttendanceKey, classAttendanceStore, type ClassAttendanceStatus } 
 import { moneySummary, money as moneyFmt } from "./data/money";
 // import { booksRead, librarySummary } from "./data/library";
 
-export type View = "today" | "calendar" | "plans" | "health" | "money" | "family" | "library" | "journal" | "data";
+export type View = "today" | "calendar" | "plans" | "health" | "money" | "family" | "library" | "journal" | "ideas" | "data";
 
 const NAV: { id: View; label: string; Icon: typeof House }[] = [
   { id: "today", label: "Today", Icon: House },
@@ -48,6 +49,7 @@ const NAV: { id: View; label: string; Icon: typeof House }[] = [
   // { id: "family", label: "Family", Icon: Users },
   // { id: "library", label: "Library", Icon: BookOpen },
   { id: "journal", label: "Journal", Icon: PenLine },
+  { id: "ideas", label: "Ideas inbox", Icon: Lightbulb },
   { id: "data", label: "Page data", Icon: Database },
 ];
 
@@ -352,6 +354,7 @@ function SectionPage({ view, s, now }: { view: View; s: DayState; now: Date }) {
   if (view === "money") return <MoneyPage now={now} />;
   if (view === "health") return <HealthPage />;
   if (view === "journal") return <JournalPage />;
+  if (view === "ideas") return <IdeasPage />;
 
   const plans = plansStore.get();
   const family = familyStore.get();
@@ -368,6 +371,7 @@ function SectionPage({ view, s, now }: { view: View; s: DayState; now: Date }) {
     family: { title: "Family & home", note: "The people, routines and little jobs that make home work.", icon: Users, tone: "pink" as const },
     library: { title: "Library", note: "What you’re reading, what’s next and the pages adding up.", icon: BookOpen, tone: "violet" as const },
     journal: { title: "Journal", note: "A space to notice how the days have been feeling.", icon: PenLine, tone: "coral" as const },
+    ideas: { title: "Ideas inbox", note: "Catch a thought now and connect it to a project later.", icon: Lightbulb, tone: "sun" as const },
     data: { title: "Page data", note: "Your planner data and storage controls.", icon: Database, tone: "blue" as const },
     today: { title: "Today", note: "Your day at a glance.", icon: House, tone: "blue" as const },
   }[fallbackView];

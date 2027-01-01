@@ -11,6 +11,7 @@ import { journalStore } from "./data/journal";
 import { moneyStore } from "./data/money";
 import { plansStore } from "./data/plans";
 import { reviewStore } from "./data/review";
+import { ideasStore } from "./data/ideas";
 import { setFirebaseSyncEnabled, useFirebaseSyncEnabled, useFirebaseSyncStatus } from "./firebaseSyncStatus";
 
 const dataPages = [
@@ -23,6 +24,7 @@ const dataPages = [
   { key: "planner_family_v2", page: "Family", clear: familyStore.clear, save: (value: unknown) => familyStore.update(() => value as ReturnType<typeof familyStore.get>) },
   { key: "planner_journal_v2", page: "Journal", clear: journalStore.clear, save: (value: unknown) => journalStore.update(() => value as ReturnType<typeof journalStore.get>) },
   { key: "planner_review_v2", page: "Weekly review", clear: reviewStore.clear, save: (value: unknown) => reviewStore.update(() => value as ReturnType<typeof reviewStore.get>) },
+  { key: "planner_ideas_v1", page: "Ideas inbox", clear: ideasStore.clear, save: (value: unknown) => ideasStore.update(() => value as ReturnType<typeof ideasStore.get>) },
   { key: "planner_library_v2", page: "Library", clear: () => { localStorage.removeItem("planner_library_v2"); window.dispatchEvent(new Event("planner-local-change")); }, save: (value: unknown) => { localStorage.setItem("planner_library_v2", JSON.stringify(value)); window.dispatchEvent(new Event("planner-local-change")); } },
 ];
 

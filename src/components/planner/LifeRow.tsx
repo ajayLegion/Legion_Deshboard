@@ -115,7 +115,7 @@ export default function LifeRow({ go }: { go: Go }) {
   // const cover = book && hasCover(book.id) ? `${"https://smartduke.studio/demo/day-planner"}/covers/${book.id}.webp` : null;
 
   return (
-    <div className="@container"><motion.div variants={stagger.parent} initial="hidden" animate="show" className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-5 @4xl:grid-cols-5">
+    <div className="@container"><motion.div variants={stagger.parent} initial="hidden" animate="show" className="grid grid-cols-2 gap-3 @xl:gap-5">
       <Tile
         onOpen={() => go("health")}
         label="Water, open Health"
@@ -200,7 +200,6 @@ export default function LifeRow({ go }: { go: Go }) {
       <Tile
         onOpen={() => go(p.nextTrip ? "plans": "plans")}
         label="Coming up, open Plans"
-        className="col-span-2 @xl:col-span-2 @4xl:col-span-1"
         icon={<Plane className="h-4 w-4" />}
         tone="coral"
         title="Coming up"

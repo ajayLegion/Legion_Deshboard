@@ -188,7 +188,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
                 />
               </motion.p>
 
-              <div className="mt-5 grid max-w-[460px] grid-cols-3 gap-2">
+              {/* <div className="mt-5 grid max-w-[460px] grid-cols-3 gap-2">
                 {[
                   { k: "Left", v: left, of: s.blocks.length },
                   { k: "Tasks", v: s.tasks.filter((task) => task.done).length, of: s.tasks.length },
@@ -212,7 +212,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
                     </span>
                   </motion.div>
                 ))}
-              </div>
+              </div> */}
 
               <div className="mt-5 flex flex-wrap items-center gap-2">
                 <button

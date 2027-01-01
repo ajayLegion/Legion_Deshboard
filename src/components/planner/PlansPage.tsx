@@ -181,6 +181,25 @@ export default function PlansPage() {
       ),
     }));
 
+  const addPackingItem = (tripId: string, text: string) =>
+    plansStore.update((current) => ({
+      ...current,
+      trips: current.trips.map((trip) => trip.id === tripId
+        ? { ...trip, list: [...trip.list, { id: uid(), text, done: false }] }
+        : trip),
+    }));
+
+  const createTrip = (draft: { name: string; date: string; place: string; scene: Trip["scene"] }) => {
+    const tones = Object.keys(TONE) as Trip["tone"][];
+    const trip: Trip = {
+      id: uid(),
+      ...draft,
+      tone: tones[state.trips.length % tones.length] ?? "violet",
+      list: [],
+    };
+    plansStore.update((current) => ({ ...current, trips: [...current.trips, trip] }));
+  };
+
   return (
     <div className="space-y-5 pb-6">
       {/* Embedded keyframes matching reference animations */}
@@ -527,7 +546,7 @@ export default function PlansPage() {
         </>
       )}
 
-      {tab === "trips" && <TripsPanel trips={state.trips} onTogglePack={togglePackingItem} />}
+      {tab === "trips" && <TripsPanel trips={state.trips} onTogglePack={togglePackingItem} onAddPackItem={addPackingItem} onAddTrip={createTrip} />}
       {tab === "week" && <WeekPanel goals={state.goals} onToggleMilestone={toggleMilestone} />}
       {tab === "review" && (
         <section className="dl-card flex flex-col items-start gap-4 p-6">
@@ -1217,18 +1236,41 @@ function MonthlyChart({ values }: { values: number[] }) {
 }
 
 /* ============================================================================
- * TripsPanel & Illustrated Postcard TripCard (Matches screenshot 2)
+ * TripsPanel & Illustrated Postcard TripCard
  * ========================================================================== */
 function TripsPanel({
   trips,
   onTogglePack,
+  onAddPackItem,
+  onAddTrip,
 }: {
   trips: Trip[];
   onTogglePack: (tripId: string, itemIndex: number) => void;
+  onAddPackItem: (tripId: string, text: string) => void;
+  onAddTrip: (draft: { name: string; date: string; place: string; scene: Trip["scene"] }) => void;
 }) {
+  const [addingTrip, setAddingTrip] = useState(false);
+  const [name, setName] = useState("");
+  const [date, setDate] = useState("");
+  const [place, setPlace] = useState("");
+  const [scene, setScene] = useState<Trip["scene"]>("city");
+
+  const submitTrip = (event: FormEvent) => {
+    event.preventDefault();
+    const cleanName = name.trim();
+    const cleanPlace = place.trim();
+    if (!cleanName || !cleanPlace || !date) return;
+    onAddTrip({ name: cleanName, date, place: cleanPlace, scene });
+    setName("");
+    setDate("");
+    setPlace("");
+    setScene("city");
+    setAddingTrip(false);
+  };
+
   return (
     <section className="dl-card p-5 sm:p-6">
-      <div className="mb-5 flex items-start gap-3">
+      <div className="mb-5 flex flex-wrap items-start gap-3">
         <span
           className="dl-wiggle flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px]"
           style={{ background: "var(--dl-soft-sky, #e8f5ff)", color: "var(--dl-sky, #0284c7)" }}
@@ -1243,12 +1285,46 @@ function TripsPanel({
             Tap a postcard to flip it to the packing list
           </p>
         </div>
+        <button type="button" onClick={() => setAddingTrip((value) => !value)} className="dl-btn dl-btn-primary h-9 px-3 text-xs">
+          {addingTrip ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+          {addingTrip ? "Cancel" : "Add trip"}
+        </button>
       </div>
+
+      {addingTrip && (
+        <form onSubmit={submitTrip} className="mb-5 grid gap-3 rounded-2xl border p-4 sm:grid-cols-2" style={{ borderColor: "var(--dl-line)" }}>
+          <label className="grid gap-1 text-xs font-semibold text-[var(--dl-ink-2)]">
+            Trip or event name
+            <input className="dl-input h-10" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Weekend in Goa" required maxLength={80} />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-[var(--dl-ink-2)]">
+            Date
+            <input className="dl-input h-10" type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-[var(--dl-ink-2)]">
+            Place
+            <input className="dl-input h-10" value={place} onChange={(event) => setPlace(event.target.value)} placeholder="City or venue" required maxLength={80} />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-[var(--dl-ink-2)]">
+            Scene
+            <select className="dl-input dl-select h-10" value={scene} onChange={(event) => setScene(event.target.value as Trip["scene"])}>
+              <option value="city">City</option>
+              <option value="beach">Beach</option>
+              <option value="race">Race</option>
+            </select>
+          </label>
+          <div className="flex justify-end sm:col-span-2">
+            <button type="submit" className="dl-btn dl-btn-primary h-10 px-4 text-xs" disabled={!name.trim() || !date || !place.trim()}>
+              <Plus className="h-3.5 w-3.5" /> Save trip
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {trips.length ? (
           trips.map((trip) => (
-            <TripCard key={trip.id} trip={trip} onTogglePack={onTogglePack} />
+            <TripCard key={trip.id} trip={trip} onTogglePack={onTogglePack} onAddPackItem={onAddPackItem} />
           ))
         ) : (
           <p className="rounded-2xl bg-[var(--dl-surface-2)] p-5 text-sm text-[var(--dl-ink-3)] sm:col-span-2 lg:col-span-3">
@@ -1263,11 +1339,14 @@ function TripsPanel({
 function TripCard({
   trip,
   onTogglePack,
+  onAddPackItem,
 }: {
   trip: Trip;
   onTogglePack: (tripId: string, itemIndex: number) => void;
+  onAddPackItem: (tripId: string, text: string) => void;
 }) {
   const [flipped, setFlipped] = useState(false);
+  const [packDraft, setPackDraft] = useState("");
   const days = tripDays(trip);
   const parsedDate = parseTripDate(trip.date);
   const monthLabel = parsedDate
@@ -1284,7 +1363,7 @@ function TripCard({
   if (flipped) {
     return (
       <div
-        className="flex h-[250px] flex-col overflow-hidden rounded-[22px] border bg-white p-4 shadow-md"
+        className="flex h-[290px] flex-col overflow-hidden rounded-[22px] border bg-white p-4 shadow-md"
         style={{ borderColor: "var(--dl-line)" }}
       >
         <div
@@ -1337,6 +1416,29 @@ function TripCard({
             </p>
           )}
         </div>
+        <form
+          className="mt-2 flex gap-2 border-t pt-2"
+          style={{ borderColor: "var(--dl-line)" }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = packDraft.trim();
+            if (!text) return;
+            onAddPackItem(trip.id, text);
+            setPackDraft("");
+          }}
+        >
+          <input
+            className="dl-input h-9 min-w-0 flex-1 text-xs"
+            value={packDraft}
+            onChange={(event) => setPackDraft(event.target.value)}
+            placeholder="Add packing item"
+            aria-label={`Add packing item for ${trip.name}`}
+            maxLength={80}
+          />
+          <button type="submit" className="dl-btn dl-btn-primary h-9 px-3 text-xs" disabled={!packDraft.trim()}>
+            <Plus className="h-3.5 w-3.5" /> Add
+          </button>
+        </form>
       </div>
     );
   }

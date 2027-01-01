@@ -38,13 +38,7 @@ export default function NeedsAttention({ now }: { now: Date }) {
         action: { label: "Mark as paid", run: () => moneyStore.update((s) => ({ ...s, bills: s.bills.map((x) => (x.id === b.id ? { ...x, paidMonth: monthKey(nextDue(b.day, now)) } : x)) })) },
       });
   }
-  for (const b of fam.birthdays) {
-    const [m, dd] = b.date.split("-").map(Number);
-    let d = new Date(now.getFullYear(), m - 1, dd);
-    if (inDays(d, now) < 0) d = new Date(now.getFullYear() + 1, m - 1, dd);
-    const n = inDays(d, now);
-    if (n <= 14) rows.push({ id: `bd-${b.id}`, Icon: Cake, tone: "pink", title: `${b.name}'s birthday${b.age ? ` · turns ${b.age}` : ""}`, when: whenLabel(n), days: n, go: "family" });
-  }
+  
  
   for (const t of plans.trips) {
     const n = inDays(new Date(`${t.date}T12:00:00`), now);

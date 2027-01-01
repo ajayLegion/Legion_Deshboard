@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Cake, Droplet, Footprints, Plane, Plus, Wallet } from "lucide-react";
+import { Droplet, Footprints, Plane, Plus, Wallet } from "lucide-react";
 import { CountUp, burst, stagger } from "./motion";
 import { TONE } from "./store";
 import { healthStore, healthSummary, waterForToday, WATER_BOTTLE_ML, formatLitres } from "./data/health";
@@ -205,7 +205,7 @@ export default function LifeRow({ go }: { go: Go }) {
         title="Coming up"
         value={p.nextTrip ? <><CountUp value={p.nextTrip.days} />d</> : "—"}
         unit={p.nextTrip ? `to ${p.nextTrip.name.replace(/ trip$/i, "")}` : ""}
-        sub={f.nextBirthday ? <span className="inline-flex items-center gap-1"><Cake className="h-3 w-3" /> {f.nextBirthday.name} in {f.nextBirthday.days}d</span> : `Goals ${p.goalsPct}%`}
+        sub={`Goals ${p.goalsPct}%`}
         pct={p.goalsPct / 100}
         pctLabel={`Goals ${p.goalsPct}%`}
       />

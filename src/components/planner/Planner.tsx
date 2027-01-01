@@ -280,12 +280,14 @@ function ClassAttendance({ date, records, classes, go }: { date: string; records
     Holiday: "Holiday",
    
   };
-  const record = (classId: string, value: string) => {
+  const record = (classId: string, className: string, value: string) => {
     classAttendanceStore.update((state) => {
       const next = { ...state.records };
-      const key = classAttendanceKey(date, classId);
+      const key = classAttendanceKey(date, classId, className);
+      const legacyKey = classAttendanceKey(date, classId, "undefined");
       if (value) next[key] = value as ClassAttendanceStatus;
       else delete next[key];
+      delete next[legacyKey];
       return { records: next };
     });
   };
@@ -312,8 +314,8 @@ function ClassAttendance({ date, records, classes, go }: { date: string; records
               <select
                 className="dl-input dl-select h-9 w-full max-w-[150px] text-xs"
                 aria-label={`Attendance for ${item.title}`}
-                value={records[classAttendanceKey(date, item.id)] ?? ""}
-                onChange={(event) => record(item.id, event.target.value)}
+                value={records[classAttendanceKey(date, item.id, item.title)] ?? records[classAttendanceKey(date, item.id, "undefined")] ?? ""}
+                onChange={(event) => record(item.id, item.title, event.target.value)}
               >
                 <option value="">Record status</option>
                 {(Object.entries(labels) as [ClassAttendanceStatus, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

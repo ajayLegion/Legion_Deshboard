@@ -1,7 +1,8 @@
 "use client";
 
 import { registerStore } from "../kv";
-import { calendarStore, type CalendarState } from "./calendar";
+import { calendarStore, type CalendarState  } from "./calendar";
+import type { ClassSlot } from "./calendar";
 
 export type ClassAttendanceStatus = "Council_Work" | "No class" | "Present" | "Absent" | "Holiday";
 

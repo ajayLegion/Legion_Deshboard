@@ -10,7 +10,7 @@ export interface ClassAttendanceState {
   records: Record<string, ClassAttendanceStatus>;
 }
 
-export const classAttendanceKey = (date: string, classId: string) => `${date}:${classId}`;
+export const classAttendanceKey = (date: string, classId: string, className: string) => `${date}:${classId}:${className}`;
 
 export const classAttendanceStore = registerStore<ClassAttendanceState>(
   "planner_class_attendance_v1",

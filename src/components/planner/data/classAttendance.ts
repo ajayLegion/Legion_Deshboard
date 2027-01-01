@@ -3,7 +3,7 @@
 import { registerStore } from "../kv";
 import { calendarStore, type CalendarState } from "./calendar";
 
-export type ClassAttendanceStatus = "Council_Work" | "No class" | "Present" | "Absent";
+export type ClassAttendanceStatus = "Council_Work" | "No class" | "Present" | "Absent" | "Holiday";
 
 export interface ClassAttendanceState {
   records: Record<string, ClassAttendanceStatus>;

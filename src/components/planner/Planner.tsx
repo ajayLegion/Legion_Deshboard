@@ -277,6 +277,7 @@ function ClassAttendance({ date, records, classes, go }: { date: string; records
     Absent: "Absent",
     Council_Work: "Council Work",
     "No class": "No class",
+    Holiday: "Holiday",
    
   };
   const record = (classId: string, value: string) => {

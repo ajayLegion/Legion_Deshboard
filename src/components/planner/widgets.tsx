@@ -16,23 +16,19 @@ import {
   Maximize2,
   ChevronDown,
   Moon,
-  Pause,
   PenLine,
   Plus,
-  Play,
-  RotateCcw,
   Smile,
   Sparkles,
   Star,
-  Timer,
   Trash2,
   X,
 } from "lucide-react";
-import { CountUp, Label, Reveal, Tilt, burst, cheer, stagger } from "./motion";
-import { Eyebrow, Meter, Panel, PanelHead, Select } from "./ui";
+import { Reveal, burst, cheer, stagger } from "./motion";
+import { Eyebrow, Meter, Panel, PanelHead } from "./ui";
 import BlockSheet from "./BlockSheet";
 import { iso, journalStore } from "./data/journal";
-import { TONE, fmt, parseDump, uid, update, type Block, type DayState, type Habit, type Task } from "./store";
+import { TONE, fmt, uid, update, type Block, type DayState, type Habit, type Task } from "./store";
 import type { ClassSlot } from "./data/calendar";
 
 export function Card({ children, className = "", style, delay = 0 }: { children: React.ReactNode; className?: string; style?: React.CSSProperties; delay?: number }) {
@@ -386,149 +382,6 @@ function BusyHours({ s, minutes }: { s: DayState; minutes: number }) {
   );
 }
 
-// ── Focus timer: a glass that fills as you focus ────────────────────────
-
-export function FocusCard({ s }: { s: DayState }) {
-  const total = s.focus.length * 60;
-  const [left, setLeft] = useState(total);
-  const [running, setRunning] = useState(false);
-  const [customLength, setCustomLength] = useState(String(s.focus.length));
-  const open = s.tasks.filter((t) => !t.done).sort((a, b) => Number(b.top) - Number(a.top));
-  const [taskId, setTaskId] = useState<string>("");
-  const task = open.find((t) => t.id === taskId) ?? open[0];
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000);
-    return () => clearInterval(id);
-  }, [running]);
-
-  useEffect(() => {
-    if (left > 0 || !running) return;
-    setRunning(false);
-    update((st) => ({ ...st, focus: { ...st.focus, done: st.focus.done + 1 } }));
-    const r = ref.current?.getBoundingClientRect();
-    if (r) burst(r.left + r.width / 2, r.top + r.height / 3, { count: 20, word: "Session done!" });
-    setLeft(total);
-  }, [left, running, total]);
-
-  const setLength = (m: number) => {
-    const length = Math.min(180, Math.max(1, Math.round(m)));
-    setRunning(false);
-    setLeft(length * 60);
-    setCustomLength(String(length));
-    update((st) => ({ ...st, focus: { ...st.focus, length } }));
-  };
-
-  const pct = 1 - left / total;
-  const mm = String(Math.floor(left / 60)).padStart(2, "0");
-  const ss = String(left % 60).padStart(2, "0");
-  const R = 84;
-  const C = 2 * Math.PI * R;
-  const state = running ? "Focusing" : left < total ? "Paused" : "Ready";
-
-  return (
-    <Panel>
-      <PanelHead
-        icon={Timer}
-        tone="green"
-        title="Focus timer"
-        sub={`${s.focus.done} of ${s.focus.goal} sessions · ${durLabel(s.focus.done * s.focus.length)} today`}
-      />
-
-      <div className="mb-4">
-       
-        <div className="mt-2 flex items-center gap-2">
-          <input
-            id="focus-custom-length"
-            type="number"
-            min={1}
-            max={180}
-            step={1}
-            value={customLength}
-            onChange={(event) => setCustomLength(event.target.value)}
-            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); const value = Number(customLength); if (Number.isInteger(value) && value >= 1 && value <= 180) setLength(value); } }}
-            aria-label="Custom focus duration in minutes"
-            className="dl-input h-8 w-20 px-2 text-xs"
-          />
-          <button type="button" onClick={() => { const value = Number(customLength); if (Number.isInteger(value) && value >= 1 && value <= 180) setLength(value); }} className="dl-btn dl-btn-ghost h-8 px-3 text-xs">Set</button>
-          <span className="text-[10px] text-[var(--dl-ink-3)]">1–180 min</span>
-        </div>
-      </div>
-
-      <div className="flex flex-1 items-center justify-center py-2">
-      <div ref={ref} className="relative mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center">
-        <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
-          {Array.from({ length: 60 }, (_, i) => {
-            const a = (i / 60) * Math.PI * 2;
-            const r0 = R + 13;
-            const r1 = R + (i % 5 === 0 ? 19 : 16);
-            return <line key={i} x1={100 + r0 * Math.cos(a)} y1={100 + r0 * Math.sin(a)} x2={100 + r1 * Math.cos(a)} y2={100 + r1 * Math.sin(a)} stroke={i / 60 < pct ? "#0e9f6e" : "var(--dl-line-2)"} strokeWidth={i % 5 === 0 ? 1.6 : 1} strokeLinecap="round" />;
-          })}
-          <circle cx="100" cy="100" r={R} fill="none" stroke="var(--dl-track)" strokeWidth="10" />
-          <circle cx="100" cy="100" r={R} fill="none" stroke="#0e9f6e" strokeWidth="10" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct)} style={{ transition: "stroke-dashoffset 1s linear" }} />
-        </svg>
-        <div className="relative flex flex-col items-center">
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase" style={{ color: running ? "#0e9f6e" : "var(--dl-ink-3)" }}>
-            {running && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#0e9f6e]" />}
-            {state}
-          </span>
-          <span className="dl-display mt-1 text-[48px] leading-none tabular-nums">
-            {mm}:{ss}
-          </span>
-          <span className="mt-1 text-[12px] text-[var(--dl-ink-3)]">of {s.focus.length} min</span>
-        </div>
-      </div>
-      </div>
-
-      <div className="mt-4">
-        <Eyebrow>Focus name or reason</Eyebrow>
-        <input
-          value={s.focus.label ?? ""}
-          onChange={(event) => update((st) => ({ ...st, focus: { ...st.focus, label: event.target.value } }))}
-          placeholder="e.g. Study biology, finish report…"
-          aria-label="Focus name or reason"
-          className="dl-input mt-1.5 h-10 w-full text-sm"
-        />
-        <Eyebrow>Task (optional)</Eyebrow>
-        <Select className="w-full" value={task?.id ?? ""} onChange={(e) => setTaskId(e.target.value)} aria-label="Task to focus on">
-          {open.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.top ? "★ " : ""}
-              {t.title}
-            </option>
-          ))}
-          {open.length === 0 && <option value="">Nothing left. Free focus.</option>}
-        </Select>
-      </div>
-
-      <div className="pt-4">
-        <div className="mb-3 flex items-center gap-1.5" aria-label={`${s.focus.done} of ${s.focus.goal} sessions`}>
-          {Array.from({ length: s.focus.goal }, (_, i) => (
-            <span key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i < s.focus.done ? "#0e9f6e" : "var(--dl-line)" }} />
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <button className="dl-btn dl-btn-primary flex-1" style={{ background: "#0e9f6e" }} onClick={() => setRunning(!running)}>
-            {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />} {running ? "Pause" : left < total ? "Resume" : "Start session"}
-          </button>
-          <button
-            className="dl-btn dl-btn-ghost w-[40px] px-0"
-            aria-label="Reset timer"
-            onClick={() => {
-              setRunning(false);
-              setLeft(total);
-            }}
-          >
-            <RotateCcw className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
 // ── Habits: clean tiles, tap to tick today ──────────────────────────────
 
 const HABIT_ICON = { droplet: Droplet, book: BookOpen, run: Footprints, leaf: Leaf, moon: Moon, pen: PenLine };
@@ -859,48 +712,3 @@ function MoodWeek({ today }: { today?: number }) {
   );
 }
 
-// ── This week: focus hours per day ───────────────────────────────────────
-
-export function WeekCard({ s, day, date }: { s: DayState; day: number; date: Date }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const hours = Array.from({ length: 7 }, (_, i) => i === day ? (s.focus.done * s.focus.length) / 60 : 0);
-  const max = 6;
-  const monday = new Date(date);
-  monday.setDate(date.getDate() - day);
-  const total = hours.reduce((a, b) => a + b, 0);
-  const avg = total / Math.max(1, day + 1);
-  return (
-    <Panel className="flex-1">
-      <PanelHead
-        icon={CalendarRange}
-        tone="sky"
-        title="This week"
-        sub={hover != null ? `${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][hover]} · ${hours[hover].toFixed(1)}h of focus` : `${total.toFixed(1)}h of focus · ${avg.toFixed(1)}h a day`}
-      />
-      <div className="relative grid min-h-[150px] flex-1 grid-cols-7 gap-2" onMouseLeave={() => setHover(null)}>
-        <span className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[var(--dl-line-2)]" style={{ bottom: `calc(${(avg / max) * 100}% * (1 - 46 / 150) + 46px)` }} />
-        {hours.map((v, i) => {
-          const d = new Date(monday);
-          d.setDate(monday.getDate() + i);
-          const today = i === day;
-          return (
-            <div key={i} className="flex h-full flex-col items-center gap-1.5" onMouseEnter={() => setHover(i)}>
-              <div className="relative flex w-full flex-1 items-end justify-center rounded-xl bg-[var(--dl-surface-2)]">
-                <motion.span
-                  initial={{ height: 0 }}
-                  whileInView={{ height: `${Math.max(3, (v / max) * 100)}%` }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.8, delay: 0.1 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                  className="w-full rounded-xl"
-                  style={{ background: today ? "#3451e8" : i < day ? (hover === i ? "#1d8fe1" : "#8cc8f5") : "var(--dl-line)" }}
-                />
-              </div>
-              <span className={`text-[11px] font-semibold ${today ? "text-[var(--dl-primary)]" : "text-[var(--dl-ink-3)]"}`}>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}</span>
-              <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11.5px] font-semibold ${today ? "bg-[var(--dl-primary)] text-white" : "text-[var(--dl-ink-2)]"}`}>{d.getDate()}</span>
-            </div>
-          );
-        })}
-      </div>
-    </Panel>
-  );
-}

@@ -10,7 +10,7 @@ export interface Review {
   highlights: string[];
   top: string[];
   word: string;
-  stats: { tasks: string; focus: number; habits: number; mood: number };
+  stats: { tasks: string; habits: number; mood: number; focus?: number };
 }
 
 export interface ReviewState {

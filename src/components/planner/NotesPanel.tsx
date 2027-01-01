@@ -19,13 +19,12 @@ function SoFar({ s }: { s: DayState }) {
   const rings = [
     { k: "Water", v: progress(h.waterMl, h.waterGoalMl), label: `${formatLitres(h.waterMl)}/${formatLitres(h.waterGoalMl)} L`, c: "#1d8fe1" },
     { k: "Steps", v: progress(h.steps, h.stepGoal), label: `${(h.steps / 1000).toFixed(1)}k`, c: "#0e9f6e" },
-    { k: "Focus", v: progress(s.focus.done, s.focus.goal), label: `${s.focus.done}/${s.focus.goal}`, c: "#7c5cff" },
     { k: "Habits", v: progress(s.habits.filter((x) => x.week[day]).length, s.habits.length), label: `${s.habits.filter((x) => x.week[day]).length}/${s.habits.length}`, c: "#e5486a" },
   ];
   return (
     <>
       <p className="dl-eyebrow mt-7 mb-2">Today so far</p>
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-3 gap-1.5">
         {rings.map((r, i) => {
           const C = 2 * Math.PI * 17;
           return (

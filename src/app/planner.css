@@ -573,13 +573,6 @@ textarea.dl-input {
   to { transform: translate(1760px, -40px); }
 }
 
-/* Bubbles rising in the focus glass. */
-.dl-bubble { animation: dl-bubble 2.4s ease-in infinite; }
-@keyframes dl-bubble {
-  from { transform: translateY(0); opacity: 0.8; }
-  to { transform: translateY(-120px); opacity: 0; }
-}
-
 /* Timeline blocks. */
 .dl-block { transition: box-shadow 0.2s; }
 .dl-block:hover { box-shadow: 0 14px 28px -18px rgba(14, 21, 48, 0.55); }
@@ -589,7 +582,7 @@ textarea.dl-input {
 .dl-check { border-color: var(--dl-line-2); }
 
 @media (prefers-reduced-motion: reduce) {
-  .dl-spin, .dl-pedal, .dl-birds, .dl-bubble { animation: none; }
+  .dl-spin, .dl-pedal, .dl-birds { animation: none; }
 }
 
 /* Weather in the scene. */

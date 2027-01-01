@@ -3,9 +3,7 @@
 import { registerStore } from "../kv";
 
 /**
- * Journal data: a mood + three gratitude lines per day, written entries,
- * and the focus sessions of earlier days this week (today's come from the
- * day store).
+ * Journal data: a mood + three gratitude lines per day and written entries.
  */
 
 export interface DayLog {

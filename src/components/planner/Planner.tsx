@@ -30,7 +30,7 @@ import NotesPanel from "./NotesPanel";
 import NeedsAttention from "./NeedsAttention";
 import QuickCapture, { quickCapture } from "./QuickCapture";
 import { startLinks } from "./links";
-import { DayTimeline, FocusCard, HabitBoard, MoodCard, TasksCard, WeekCard } from "./widgets";
+import { DayTimeline, HabitBoard, MoodCard, TasksCard } from "./widgets";
 import { plansStore, plansSummary } from "./data/plans";
 import { familyStore, familySummary } from "./data/family";
 import { calendarStore, classesForDate, iso, type ClassSlot } from "./data/calendar";
@@ -133,10 +133,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
   const habitsLeft = s.habits.filter((h) => !h.week[day]).length;
   const evening = realMin >= 18 * 60;
   const reflect = (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
-      <MoodCard s={s} />
-      <WeekCard s={s} day={day} date={now} />
-    </div>
+    <MoodCard s={s} />
   );
 
   return (
@@ -191,7 +188,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
               <div className="mt-5 grid max-w-[460px] grid-cols-3 gap-2">
                 {[
                   { k: "Left", v: left, of: s.blocks.length },
-                  { k: "Focus", v: s.focus.done, of: s.focus.goal },
+                  { k: "Tasks", v: s.tasks.filter((task) => task.done).length, of: s.tasks.length },
                   { k: "Habits", v: s.habits.length - habitsLeft, of: s.habits.length },
                 ].map((x, i) => (
                   <motion.div
@@ -259,9 +256,6 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
         </DayScene>
       </motion.div>
 
-      {/* Today at a glance: water, steps, reading, money, trips (each tile opens its page) */}
-      <LifeRow go={go} />
-
       <ClassAttendance date={iso(now)} records={attendance.records} classes={todaysClasses} go={go} />
 
 
@@ -273,7 +267,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <TasksCard s={s} />
-        <FocusCard s={s} />
+        <LifeRow go={go} />
       </div>
 
       {/* 2 · Track: the rest of today */}
@@ -503,7 +497,6 @@ export default function Planner() {
   const stats: DayStat[] = [
     { label: "Tasks ticked", value: s.tasks.filter((t) => t.done).length, of: s.tasks.length, color: "#7c5cff" },
     { label: "Habits", value: s.habits.filter((h) => h.week[day]).length, of: s.habits.length, color: "#e5486a" },
-    { label: "Focus sessions", value: s.focus.done, of: s.focus.goal, color: "#0e9f6e" },
     { label: "Blocks done", value: doneBlocks, of: s.blocks.length, color: "#3451e8" },
     { label: "Water", value: hsum.waterMl / 1000, of: hsum.waterGoalMl / 1000, unit: "L", color: "#1d8fe1" },
     { label: "Steps", value: hsum.steps, of: hsum.stepGoal, color: "#0e9f6e" },

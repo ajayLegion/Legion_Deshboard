@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Flame, Footprints, Moon, Sparkles, Star, Target, Timer, Wallet, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Flame, Footprints, Moon, Sparkles, Star, Target, Wallet, X } from "lucide-react";
 import { TONE, update as updateDay, useDay } from "./store";
 import { CountUp, burst } from "./motion";
 import { journalStore, iso, MOOD_COLOR, MOOD_WORDS } from "./data/journal";
@@ -79,7 +79,6 @@ export default function WeeklyReview() {
     if (!day) return null;
     const tasksDone = day.tasks.filter((t) => t.done).length;
     const tasksAll = day.tasks.length;
-    const focus = (day.focus.done * day.focus.length) / 60;
     const ticks = day.habits.reduce((n, h) => n + h.week.slice(0, dow + 1).filter(Boolean).length, 0);
     const habitPct = Math.round((ticks / Math.max(1, day.habits.length * (dow + 1))) * 100);
     const steps = health.steps.week.slice(0, dow + 1);
@@ -91,7 +90,7 @@ export default function WeeklyReview() {
     const mm = moods.filter((x): x is number => x != null);
     const moodAvg = mm.length ? mm.reduce((a, b) => a + b, 0) / mm.length : 0;
     const grat = keys.flatMap((k) => journal.days[k]?.grat ?? []).filter((l) => l.trim());
-    return { tasksDone, tasksAll, focus, habitPct, stepsAvg, sleepAvg, spent, moods, moodAvg, grat: Array.from(new Set(grat)) };
+    return { tasksDone, tasksAll, habitPct, stepsAvg, sleepAvg, spent, moods, moodAvg, grat: Array.from(new Set(grat)) };
   }, [day, health, money, journal, dow, keys]);
 
   if (typeof document === "undefined" || !day || !stats) return null;
@@ -110,7 +109,7 @@ export default function WeeklyReview() {
       highlights: picks,
       top,
       word: word || "Steady",
-      stats: { tasks: `${stats.tasksDone}/${stats.tasksAll}`, focus: Math.round(stats.focus * 10) / 10, habits: stats.habitPct, mood: Math.round(stats.moodAvg * 10) / 10 },
+      stats: { tasks: `${stats.tasksDone}/${stats.tasksAll}`, habits: stats.habitPct, mood: Math.round(stats.moodAvg * 10) / 10 },
     };
     reviewStore.update((s) => ({ reviews: [...s.reviews.filter((x) => x.week !== r.week), r] }));
     // next week's three become today's starred tasks if they're tasks
@@ -124,7 +123,6 @@ export default function WeeklyReview() {
     <div key="n" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {[
         { icon: Check, tone: "violet" as const, k: "Tasks done", v: <><CountUp value={stats.tasksDone} />/{stats.tasksAll}</>, sub: `${Math.round((stats.tasksDone / Math.max(1, stats.tasksAll)) * 100)}% of the list` },
-        { icon: Timer, tone: "green" as const, k: "Focus", v: <><CountUp value={stats.focus} decimals={1} />h</>, sub: last ? `${stats.focus >= last.stats.focus ? "▲" : "▼"} vs ${last.stats.focus}h last week` : "deep work" },
         { icon: Flame, tone: "coral" as const, k: "Habits kept", v: <><CountUp value={stats.habitPct} />%</>, sub: last ? `${stats.habitPct >= last.stats.habits ? "▲" : "▼"} vs ${last.stats.habits}% last week` : "of ticks" },
         { icon: Footprints, tone: "sky" as const, k: "Steps a day", v: <CountUp value={stats.stepsAvg} />, sub: `goal ${health.steps.goal.toLocaleString()}` },
         { icon: Moon, tone: "ink" as const, k: "Sleep", v: <><CountUp value={stats.sleepAvg} decimals={1} />h</>, sub: "average a night" },
@@ -397,7 +395,7 @@ export default function WeeklyReview() {
   );
 }
 
-function Wrapped({ word, top, picks, stats }: { word: string; top: string[]; picks: string[]; stats: { tasksDone: number; tasksAll: number; focus: number; habitPct: number; moodAvg: number } }) {
+function Wrapped({ word, top, picks, stats }: { word: string; top: string[]; picks: string[]; stats: { tasksDone: number; tasksAll: number; habitPct: number; moodAvg: number } }) {
   return (
     <div className="grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
       <motion.div initial={{ rotate: -6, scale: 0.8, opacity: 0 }} animate={{ rotate: -2, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14 }} className="flex aspect-square flex-col items-center justify-center rounded-[24px] text-white shadow-lg" style={{ background: "linear-gradient(150deg, #7c5cff, #3451e8)" }}>
@@ -408,7 +406,6 @@ function Wrapped({ word, top, picks, stats }: { word: string; top: string[]; pic
         <div className="grid grid-cols-3 gap-2">
           {[
             ["Tasks", `${stats.tasksDone}/${stats.tasksAll}`],
-            ["Focus", `${stats.focus.toFixed(1)}h`],
             ["Mood", stats.moodAvg ? MOOD_WORDS[Math.round(stats.moodAvg) - 1] : "—"],
           ].map(([k, v]) => (
             <div key={k} className="rounded-2xl bg-[var(--dl-surface-2)] p-3">

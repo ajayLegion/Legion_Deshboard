@@ -12,8 +12,7 @@
  *   savings jar (Money)       → a goal's "Reach N%" milestones (Plans)
  *   meal plan (Health)        → the family grocery list (Family)
  *
- * Mood and focus sessions are already read straight from the day store by
- * Journal, so they need no syncing.
+ * Mood is read straight from the day store by Journal, so it needs no syncing.
  */
 import { getDay, update as updateDay, uid } from "./store";
 import { healthStore, normalizeWater } from "./data/health";

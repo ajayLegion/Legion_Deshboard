@@ -256,7 +256,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
         </DayScene>
       </motion.div>
 
-      <ClassAttendance date={iso(now)} records={attendance.records} classes={todaysClasses} go={go} />
+     
 
 
       {/* Evening: look back first (unfinished tasks, mood), then the rest */}
@@ -264,6 +264,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
 
       {/* 1 · Plan: when things happen, and what matters most */}
       <DayTimeline s={s} minutes={realMin} classes={todaysClasses} />
+      <ClassAttendance date={iso(now)} records={attendance.records} classes={todaysClasses} go={go} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <TasksCard s={s} />

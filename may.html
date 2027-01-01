@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4b1018">
+  <title>Deadline Countdown — 20 May 2027</title>
+  <style>
+    :root {
+      --wine: #4b1018;
+      --wine-dark: #26070d;
+      --vermilion: #a92b1f;
+      --saffron: #d97716;
+      --gold: #b88736;
+      --gold-light: #e6c982;
+      --ivory: #fff6e5;
+      --ink: #4a2319;
+      --muted: #8b6954;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100vw;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 0;
+      color: var(--ink);
+      font-family: Georgia, "Noto Serif Devanagari", "Times New Roman", serif;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(197,121,44,.24), transparent 42%),
+        radial-gradient(circle at 10% 82%, rgba(168,45,30,.20), transparent 28%),
+        radial-gradient(circle at 92% 18%, rgba(168,45,30,.18), transparent 26%),
+        linear-gradient(145deg, var(--wine), var(--wine-dark) 72%);
+    }
+
+    .page-shell {
+      position: relative;
+      width: 100vw;
+      height: min(56vw, 340px);
+      min-width: 0;
+      min-height: 0;
+      margin: 0;
+      z-index: 1;
+    }
+
+    .countdown-card {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+      height: 100%;
+      padding: clamp(12px, 3vw, 18px) clamp(18px, 6vw, 32px);
+      text-align: center;
+      color: var(--ink);
+      border: 1px solid var(--gold);
+      border-radius: 0;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(230,201,130,.22), transparent 40%),
+        linear-gradient(150deg, #fff9ed, var(--ivory) 55%, #f4e4c4);
+      box-shadow: inset 0 0 0 5px rgba(184,135,54,.08), inset 0 1px 0 rgba(255,255,255,.8);
+    }
+
+    .countdown-card::before,
+    .countdown-card::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: clamp(110px, 25vw, 220px);
+      aspect-ratio: 1;
+      border: 1px solid rgba(168,45,30,.20);
+      border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, rgba(184,135,54,.11) 0deg 1deg, transparent 1deg 15deg);
+      mask: radial-gradient(circle, transparent 0 38%, #000 39% 40%, transparent 41% 48%, #000 49% 50%, transparent 51%);
+      opacity: .75;
+      pointer-events: none;
+    }
+    .countdown-card::before { top: -45%; left: -5%; }
+    .countdown-card::after { right: -5%; bottom: -48%; }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      color: var(--vermilion);
+      font: 800 clamp(8px, 1.9vw, 10px)/1.2 system-ui, sans-serif;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .invocation {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--wine);
+      font: 700 clamp(10px, 2.4vw, 13px)/1.2 Georgia, "Noto Serif Devanagari", serif;
+      letter-spacing: .04em;
+    }
+
+    .invocation::before,
+    .invocation::after {
+      content: "✦";
+      color: var(--gold);
+      font-size: .85em;
+    }
+
+    .live {
+      color: var(--saffron);
+      white-space: nowrap;
+    }
+
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      flex: 1;
+      padding: 2px 0;
+    }
+
+    .countdown-value {
+      display: block;
+      color: var(--vermilion);
+      font: 700 clamp(38px, 9.6vw, 66px)/.92 Georgia, "Times New Roman", serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.055em;
+      text-shadow: 0 2px 0 rgba(184,135,54,.16);
+    }
+
+    .countdown-label {
+      display: block;
+      margin-top: 4px;
+      color: var(--wine);
+      font: 800 clamp(7px, 1.65vw, 9px)/1.3 system-ui, sans-serif;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+
+    .deadline-heading {
+      margin-top: clamp(5px, 1.5vw, 9px);
+      color: var(--wine);
+      font-size: clamp(16px, 4.3vw, 27px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: .015em;
+      text-transform: uppercase;
+    }
+
+    .date-line {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: clamp(9px, 2vw, 12px);
+      line-height: 1.35;
+    }
+    .date-line strong { color: var(--vermilion); }
+
+    .footer-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font: 700 clamp(7px, 1.6vw, 9px)/1.2 system-ui, sans-serif;
+      letter-spacing: .10em;
+      text-transform: uppercase;
+    }
+
+    #deadlineMessage {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--vermilion);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      letter-spacing: .03em;
+      text-transform: none;
+    }
+
+    .local-time { white-space: nowrap; }
+
+    @media (max-width: 360px) {
+      .countdown-card { padding-right: 14px; padding-left: 14px; }
+      .countdown-value { font-size: clamp(34px, 9vw, 42px); }
+      .deadline-heading { font-size: clamp(14px, 4vw, 17px); }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .countdown-card { animation: appear .55s ease-out both; }
+      @keyframes appear {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <section class="countdown-card" aria-labelledby="page-title">
+      <div class="topline">
+        <span class="invocation" lang="sa">॥ श्री गणेशाय नमः ॥</span>
+        <span class="live">शुभम्</span>
+      </div>
+
+      <div class="main-content">
+        <div class="countdown" role="timer" aria-live="off" aria-label="Days remaining until May 20, 2027">
+          <span class="countdown-value" id="days">---</span>
+          <span class="countdown-label">Days Remaining</span>
+        </div>
+        <p class="date-line"><strong>Vaisakha 30, 2084</strong> · Thursday · 20 May 2027</p>
+      </div>
+
+     
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // The deadline is the end of May 20, 2027 in the viewer's local time zone.
+      const deadline = new Date(2027, 4, 20, 23, 59, 59, 999);
+      const daysElement = document.getElementById("days");
+      const messageElement = document.getElementById("deadlineMessage");
+
+      function updateCountdown() {
+        const remaining = deadline.getTime() - Date.now();
+        if (remaining <= 0) {
+          daysElement.textContent = "0";
+          messageElement.textContent = "The deadline has arrived.";
+          window.clearInterval(timerId);
+          return;
+        }
+        daysElement.textContent = String(Math.floor(remaining / 86400000));
+        messageElement.textContent = "हर दिन महत्वपूर्ण है · Make every day count.";
+      }
+
+      const timerId = window.setInterval(updateCountdown, 60000);
+      updateCountdown();
+    })();
+  </script>
+</body>
+</html>

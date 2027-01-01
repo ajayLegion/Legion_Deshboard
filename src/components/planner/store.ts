@@ -58,6 +58,7 @@ export interface DayState {
   v: 1;
   date: string;
   name: string;
+  intention: string;
   blocks: Block[];
   tasks: Task[];
   habits: Habit[];
@@ -70,6 +71,7 @@ export const SEED: DayState = {
   v: 1,
   date: "",
   name: "",
+  intention: "",
   blocks: [],
   tasks: [],
   habits: [],
@@ -101,6 +103,7 @@ function rollover(state: DayState, today: string): DayState {
   return {
     ...state,
     date: today,
+    intention: "",
     blocks: [],
     tasks: state.tasks.map((task) => ({ ...task, done: false, top: false })),
     habits: state.habits.map((habit) => ({

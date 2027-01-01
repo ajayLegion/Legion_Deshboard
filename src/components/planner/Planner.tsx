@@ -21,8 +21,8 @@ import { formatLitres, healthStore, healthSummary } from "./data/health";
 import { CURRENCY, daysUntil, moneyStore, recordSpend, spentToday } from "./data/money";
 import { journalStore, journalSummary } from "./data/journal";
 import CloseDay, { type DayStat } from "./CloseDay";
-import { CountUp, RiseText, Ticker, burst, trail } from "./motion";
-import { fmt, rolloverDay, useDay, type DayState, type Tone } from "./store";
+import { RiseText, Ticker, burst, trail } from "./motion";
+import { fmt, rolloverDay, update as updateDay, useDay, type DayState, type Tone } from "./store";
 import { toggleTheme, useTheme } from "./theme";
 import WeeklyReview, { weeklyReview } from "./WeeklyReview";
 import DayScene, { DAY_END, DAY_START, PHASE_HOUR, phaseFor, type Phase, type Weather } from "./DayScene";
@@ -133,7 +133,6 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
   const left = s.blocks.filter((b) => b.start >= realMin).length;
   const dayPct = Math.round(Math.max(0, Math.min(1, (realMin - DAY_START) / (DAY_END - DAY_START))) * 100);
   const topLeft = s.tasks.filter((t) => t.top && !t.done).length;
-  const habitsLeft = s.habits.filter((h) => !h.week[day]).length;
   const evening = realMin >= 18 * 60;
   // const reflect = (
   //   <MoodCard s={s} />
@@ -188,31 +187,17 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
                 />
               </motion.p>
 
-              {/* <div className="mt-5 grid max-w-[460px] grid-cols-3 gap-2">
-                {[
-                  { k: "Left", v: left, of: s.blocks.length },
-                  { k: "Tasks", v: s.tasks.filter((task) => task.done).length, of: s.tasks.length },
-                  { k: "Habits", v: s.habits.length - habitsLeft, of: s.habits.length },
-                ].map((x, i) => (
-                  <motion.div
-                    key={x.k}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.7 + i * 0.08, type: "spring", stiffness: 260, damping: 24 }}
-                    whileHover={{ y: -3 }}
-                    className="rounded-2xl border border-white/25 bg-white/12 px-3 py-2.5 text-white backdrop-blur-md"
-                  >
-                    <p className="text-[10.5px] font-semibold tracking-[0.12em] text-white/75 uppercase">{x.k}</p>
-                    <p className="mt-0.5 flex items-baseline gap-1">
-                      <span className="dl-display text-[28px] leading-none"><CountUp value={x.v} /></span>
-                      <span className="text-[12px] text-white/70">/ {x.of}</span>
-                    </p>
-                    <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/20">
-                      <motion.span className="block h-full rounded-full bg-white" initial={{ width: 0 }} animate={{ width: `${x.of ? (x.v / x.of) * 100 : 0}%` }} transition={{ delay: 0.9 + i * 0.1, duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
-                    </span>
-                  </motion.div>
-                ))}
-              </div> */}
+              <div className="mt-5 max-w-[460px] rounded-2xl border border-white/25 bg-white/12 px-4 py-3 text-white backdrop-blur-md">
+                <label htmlFor="today-intention" className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.14em] text-white/75 uppercase"><Sparkles className="h-3.5 w-3.5" /> Today’s intention</label>
+                <input
+                  id="today-intention"
+                  value={s.intention ?? ""}
+                  onChange={(event) => updateDay((current) => ({ ...current, intention: event.target.value }))}
+                  maxLength={120}
+                  placeholder="What matters most today?"
+                  className="mt-2 w-full bg-transparent text-sm font-semibold text-white outline-none placeholder:font-normal placeholder:text-white/60"
+                />
+              </div>
 
               <div className="mt-5 flex flex-wrap items-center gap-2">
                 <button

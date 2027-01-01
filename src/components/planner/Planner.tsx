@@ -273,10 +273,11 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
 
 function ClassAttendance({ date, records, classes, go }: { date: string; records: Record<string, ClassAttendanceStatus>; classes: ClassSlot[]; go: (v: View) => void }) {
   const labels: Record<ClassAttendanceStatus, string> = {
-    going: "Going",
-    "not-going": "Not going",
-    attended: "Attended",
-    absent: "Absent",
+    Present: "Present",
+    Absent: "Absent",
+    Council_Work: "Council Work",
+    "No class": "No class",
+   
   };
   const record = (classId: string, value: string) => {
     classAttendanceStore.update((state) => {

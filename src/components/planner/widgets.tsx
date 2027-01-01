@@ -639,43 +639,43 @@ const MOOD_REPLY = [
   "Love that. Ride it, and save some for yoga.",
 ];
 
-export function MoodCard({ s }: { s: DayState }) {
-  const value = s.mood ?? undefined;
-  return (
-    <Panel>
-      <PanelHead icon={Smile} tone="pink" title="How are you today?" sub={value ? MOOD_REPLY[value - 1] : "One tap. It shapes the tip you get back."} right={<a href="#journal" className="dl-chip dl-chip-grey">Journal ↗</a>} />
-      <div className="grid grid-cols-5 gap-1 rounded-2xl bg-[var(--dl-surface-2)] p-1" role="radiogroup" aria-label="How are you today?">
-        {MOOD_WORDS.map((w, i) => {
-          const on = value === i + 1;
-          return (
-            <motion.button
-              key={w}
-              role="radio"
-              aria-checked={on}
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                if (i >= 3) burst(r.left + r.width / 2, r.top, { count: i === 4 ? 18 : 10 });
-                update((st) => ({ ...st, mood: i + 1 }));
-              }}
-              whileTap={{ scale: 0.94 }}
-              className="relative flex h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11.5px] font-medium"
-              style={{ color: on ? "var(--dl-ink)" : "var(--dl-ink-3)" }}
-            >
-              {on && <motion.span layoutId="dl-mood-pill" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
-              <span className="relative flex items-end gap-[2px]" aria-hidden>
-                {[0, 1, 2, 3, 4].map((k) => (
-                  <span key={k} className="w-[3px] rounded-full" style={{ height: 3 + k * 1.6, background: k <= i ? MOOD_TINT[i] : "var(--dl-line-2)" }} />
-                ))}
-              </span>
-              <span className="relative">{w}</span>
-            </motion.button>
-          );
-        })}
-      </div>
-      <MoodWeek today={value} />
-    </Panel>
-  );
-}
+// export function MoodCard({ s }: { s: DayState }) {
+//   const value = s.mood ?? undefined;
+//   return (
+//     <Panel>
+//       <PanelHead icon={Smile} tone="pink" title="How are you today?" sub={value ? MOOD_REPLY[value - 1] : "One tap. It shapes the tip you get back."} right={<a href="#journal" className="dl-chip dl-chip-grey">Journal ↗</a>} />
+//       <div className="grid grid-cols-5 gap-1 rounded-2xl bg-[var(--dl-surface-2)] p-1" role="radiogroup" aria-label="How are you today?">
+//         {MOOD_WORDS.map((w, i) => {
+//           const on = value === i + 1;
+//           return (
+//             <motion.button
+//               key={w}
+//               role="radio"
+//               aria-checked={on}
+//               onClick={(e) => {
+//                 const r = e.currentTarget.getBoundingClientRect();
+//                 if (i >= 3) burst(r.left + r.width / 2, r.top, { count: i === 4 ? 18 : 10 });
+//                 update((st) => ({ ...st, mood: i + 1 }));
+//               }}
+//               whileTap={{ scale: 0.94 }}
+//               className="relative flex h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11.5px] font-medium"
+//               style={{ color: on ? "var(--dl-ink)" : "var(--dl-ink-3)" }}
+//             >
+//               {on && <motion.span layoutId="dl-mood-pill" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
+//               <span className="relative flex items-end gap-[2px]" aria-hidden>
+//                 {[0, 1, 2, 3, 4].map((k) => (
+//                   <span key={k} className="w-[3px] rounded-full" style={{ height: 3 + k * 1.6, background: k <= i ? MOOD_TINT[i] : "var(--dl-line-2)" }} />
+//                 ))}
+//               </span>
+//               <span className="relative">{w}</span>
+//             </motion.button>
+//           );
+//         })}
+//       </div>
+//       <MoodWeek today={value} />
+//     </Panel>
+//   );
+// }
 
 /** The last seven days of mood, read from the Journal. */
 function MoodWeek({ today }: { today?: number }) {

@@ -30,7 +30,7 @@ import NotesPanel from "./NotesPanel";
 import NeedsAttention from "./NeedsAttention";
 import QuickCapture, { quickCapture } from "./QuickCapture";
 import { startLinks } from "./links";
-import { DayTimeline, HabitBoard, MoodCard, TasksCard } from "./widgets";
+import { DayTimeline, HabitBoard,  TasksCard } from "./widgets";
 import { plansStore, plansSummary } from "./data/plans";
 import { familyStore, familySummary } from "./data/family";
 import { calendarStore, classesForDate, iso, type ClassSlot } from "./data/calendar";
@@ -135,9 +135,9 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
   const topLeft = s.tasks.filter((t) => t.top && !t.done).length;
   const habitsLeft = s.habits.filter((h) => !h.week[day]).length;
   const evening = realMin >= 18 * 60;
-  const reflect = (
-    <MoodCard s={s} />
-  );
+  // const reflect = (
+  //   <MoodCard s={s} />
+  // );
 
   return (
     <div className="space-y-5 pb-6">
@@ -263,7 +263,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
 
 
       {/* Evening: look back first (unfinished tasks, mood), then the rest */}
-      {evening && reflect}
+      {evening }
 
       {/* 1 · Plan: when things happen, and what matters most */}
       <DayTimeline s={s} minutes={realMin} classes={todaysClasses} />
@@ -281,7 +281,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
       </div>
 
       {/* 3 · Reflect */}
-      {!evening && reflect}
+      {!evening}
     </div>
   );
 }

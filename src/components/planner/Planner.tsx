@@ -28,6 +28,7 @@ import WeeklyReview, { weeklyReview } from "./WeeklyReview";
 import DayScene, { DAY_END, DAY_START, PHASE_HOUR, phaseFor, type Phase, type Weather } from "./DayScene";
 import NotesPanel from "./NotesPanel";
 import NeedsAttention from "./NeedsAttention";
+import MayDeadline from "./MayDeadline";
 import QuickCapture, { quickCapture } from "./QuickCapture";
 import { startLinks } from "./links";
 import { DayTimeline, HabitBoard,  TasksCard } from "./widgets";
@@ -243,6 +244,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
         </DayScene>
       </motion.div>
 
+      <MayDeadline />
      
 
 

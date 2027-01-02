@@ -35,7 +35,7 @@ export interface CalEvent {
 export interface ClassSlot {
   id: string;
   title: string;
-  day: number; // Monday = 0 … Friday = 4
+  day: number; // Monday = 0 … Saturday = 5
   start: number; // minutes from midnight
   end: number;
   where?: string;
@@ -48,7 +48,7 @@ export interface CalendarState {
 
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-export const CLASS_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+export const CLASS_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri","Sat"];
 export const CLASS_TIME_SLOTS = [
   { start: 8 * 60 + 30, end: 9 * 60 + 25 },
   { start: 9 * 60 + 25, end: 10 * 60 + 20 },
@@ -63,7 +63,7 @@ export const CLASS_TIME_SLOTS = [
 
 export function classesForDate(state: CalendarState, date: string) {
   const day = (new Date(`${date}T12:00:00`).getDay() + 6) % 7;
-  if (day > 4) return [];
+  if (day > 5) return [];
   return (state.classes ?? []).filter((item) => item.day === day).sort((a, b) => a.start - b.start);
 }
 

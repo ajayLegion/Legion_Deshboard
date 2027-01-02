@@ -1247,7 +1247,7 @@ export default function CalendarPage({ now }: { now: Date }) {
                     {timeLabel(slot.start)}<span className="block font-normal text-[var(--dl-ink-3)]">{timeLabel(slot.end)}</span>
                   </th>
                   {slot.label ? (
-                    <td colSpan={5} className="border-b px-3 py-2 text-center text-[10px] font-bold tracking-[.16em] text-[var(--dl-ink-3)]" style={{ borderColor: "var(--dl-line)" }}>{slot.label.toUpperCase()}</td>
+                    <td colSpan={6} className="border-b px-3 py-2 text-center text-[10px] font-bold tracking-[.16em] text-[var(--dl-ink-3)]" style={{ borderColor: "var(--dl-line)" }}>{slot.label.toUpperCase()}</td>
                   ) : CLASS_DAYS.map((day, dayIndex) => {
                     const items = classSlots.filter((item) => item.day === dayIndex && item.start === slot.start);
                     return (

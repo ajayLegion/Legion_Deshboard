@@ -148,7 +148,7 @@ function Today({ s, now, onCloseDay, go }: { s: DayState; now: Date; onCloseDay:
         onMouseMove={(e) => trail(e.clientX, e.clientY)}
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("button")) return;
-          burst(e.clientX, e.clientY, { count: 12, word: hop % 3 === 2 ? "Ring ring!" : undefined });
+          burst(e.clientX, e.clientY);
           setHop((h) => h + 1);
         }}
         title="Tap the scene"

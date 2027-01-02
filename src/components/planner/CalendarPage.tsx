@@ -97,6 +97,7 @@ export default function CalendarPage({ now }: { now: Date }) {
   const [visible, setVisible] = useState<Kind[]>(() => KINDS.map((k) => k.id));
   const [tasks, setTasks] = useState<TaskItem[]>(loadTasks);
   const [entryType, setEntryType] = useState<"event" | "task">("event");
+  const [addToSchedule, setAddToSchedule] = useState(false);
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<Kind>("Collage");
   const [time, setTime] = useState("");
@@ -324,7 +325,14 @@ export default function CalendarPage({ now }: { now: Date }) {
     if (entryType === "task") {
       setTasks((prev) => [
         ...prev,
-        { id: uid(), title: clean, date: selected, kind, done: false, start },
+        {
+          id: uid(),
+          title: clean,
+          date: addToSchedule ? null : selected,
+          kind,
+          done: false,
+          start,
+        },
       ]);
     } else {
       calendarStore.update((s) => ({
@@ -343,6 +351,7 @@ export default function CalendarPage({ now }: { now: Date }) {
     }
     setTitle("");
     setTime("");
+    setAddToSchedule(false);
   }
 
   function startClassAt(day: number, slotIndex: number) {
@@ -1006,7 +1015,10 @@ export default function CalendarPage({ now }: { now: Date }) {
                       <button
                         key={t}
                         type="button"
-                        onClick={() => setEntryType(t)}
+                        onClick={() => {
+                          setEntryType(t);
+                          if (t === "event") setAddToSchedule(false);
+                        }}
                         className="relative h-7 rounded-full text-[12px] font-semibold capitalize"
                         style={{ color: active ? "var(--dl-ink)" : "var(--dl-ink-3)" }}
                       >
@@ -1066,6 +1078,18 @@ export default function CalendarPage({ now }: { now: Date }) {
                     aria-hidden="true"
                   />
                 </span>
+
+                {entryType === "task" && (
+                  <label className="col-span-2 flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[var(--dl-ink-2)]">
+                    <input
+                      type="checkbox"
+                      checked={addToSchedule}
+                      onChange={(e) => setAddToSchedule(e.target.checked)}
+                      className="h-4 w-4 accent-[var(--dl-primary)]"
+                    />
+                    Add to “To schedule” without a date
+                  </label>
+                )}
 
                 <button
                   type="submit"

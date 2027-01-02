@@ -339,6 +339,7 @@ export default function DayScene({
 
   const [meowing, setMeowing] = useState(false);
   const meowTimer = useRef<number | null>(null);
+  const meowAudio = useRef<HTMLAudioElement>(null);
 
   const triggerMeow = () => {
     setMeowing(false);
@@ -346,26 +347,13 @@ export default function DayScene({
     if (meowTimer.current) window.clearTimeout(meowTimer.current);
     meowTimer.current = window.setTimeout(() => setMeowing(false), 1200);
 
-    // Optional: tiny synthesized meow (no audio files needed)
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(520, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(860, ctx.currentTime + 0.12);
-      osc.frequency.exponentialRampToValueAtTime(420, ctx.currentTime + 0.34);
-      gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.36);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.38);
-    } catch {
-      // Ignore if audio is blocked
-    }
+    const audio = meowAudio.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+    void audio.play().catch((error: unknown) => {
+      console.warn("Could not play the cat sound.", error);
+    });
   };
 
   return (
@@ -607,6 +595,7 @@ export default function DayScene({
             transform={`translate(${W / 2} ${ledgeY}) scale(2)`}
             filter={`url(#${id("shadow")})`}
             className={`cat-interactive ${meowing ? "is-meowing" : ""}`}
+            style={{ pointerEvents: "all" }}
             onClick={triggerMeow}
             role="button"
             tabIndex={0}
@@ -762,6 +751,13 @@ export default function DayScene({
       <div className="pointer-events-none relative h-full [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto">
         {children}
       </div>
+      <audio
+        ref={meowAudio}
+        src="/login-assets/meow.mp3"
+        preload="auto"
+        aria-hidden="true"
+        className="hidden"
+      />
     </div>
   );
 }
